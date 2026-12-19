@@ -32,9 +32,10 @@ cd STT-Test && python3 -m http.server 8000
 
 | 브라우저 | Web Speech | Whisper(브라우저 안) | 서버 STT |
 |---|---|---|---|
-| Chrome | ✅ Google 엔진 | ✅ WebGPU 있으면 빠름 | ✅ |
-| Safari | ✅ Apple 엔진 | ✅ | ✅ |
-| Firefox | ❌ 지원 안 함. 페이지가 Whisper를 자동으로 켜 줌 | ✅ (WASM) | ✅ |
+| Chrome·Edge | ✅ 기본은 Google 서버, 139+는 기기 안 인식 선택 가능 | ✅ WebGPU 있으면 빠름 | ✅ |
+| Safari | ✅ 14.1+, Apple 엔진(기기 안 인식 선택 없음) | ✅ | ✅ |
+| Firefox 데스크톱 | ✅ 160+, 기기 안 인식 선택 가능. 160 미만이면 페이지가 Whisper를 자동으로 켜 줌 | ✅ (WASM) | ✅ |
+| Firefox 안드로이드 | ❌ 지원 안 함 | ✅ (WASM) | ✅ |
 | Claude 앱 안 브라우저 | ❌ 마이크 막힘 | ❌ 마이크 막힘 | ❌ 마이크 막힘 |
 
 ## 3. 측정 순서
@@ -42,6 +43,7 @@ cd STT-Test && python3 -m http.server 8000
 1. **환경 확인 (1번 영역):** 브라우저, Web Speech 지원, WebGPU 여부를 봐요.
 2. **엔진 고르기 (2번 영역):** 여러 개를 같이 켜면 같은 녹음으로 동시에 재요.
    - **Web Speech:** 그냥 켜 두면 돼요. "후보 개수"가 2 이상이면 "후보 최선 CER"도 기록해요.
+     - **기기 안에서만 인식(processLocally)**을 켜면 음성이 서버로 가지 않아요(Chrome 139+, Firefox 160+). 먼저 **"기기 안 인식 언어 확인·설치"**로 `ko-KR`이 되는지 확인하세요. 서버 인식과 기기 안 인식의 정확도·지연을 비교하는 게 중요해요.
    - **Whisper:** 모델(tiny → large-v3-turbo), 실행 장치, 정밀도를 고르고 **"모델 불러오기"**를 먼저 눌러요. 처음에는 내려받느라 오래 걸리고, 다음부터는 캐시를 써요.
    - **서버 STT:** 주소(예: `http://localhost:8001/v1/audio/transcriptions`)와 모델 이름을 적어요. OpenAI 호환 형식이어야 하고, 서버가 CORS를 허용해야 해요.
 3. **문장 준비 (3번 영역):** 정답 문장 목록을 한 줄에 하나씩 적어요. 기본으로 명령어·제목 15개가 들어 있어요.
@@ -70,7 +72,8 @@ cd STT-Test && python3 -m http.server 8000
 |---|---|
 | 사람 | 2~3명 |
 | 장소 | 조용한 곳 / 시끄러운 곳 |
-| 브라우저 | Chrome / Safari (Firefox는 Whisper만) |
+| 브라우저 | Chrome / Safari / Firefox 데스크톱 160+ |
+| Web Speech 방식 | 서버 인식 / 기기 안 인식(Chrome·Firefox만) |
 | 엔진 | Web Speech + Whisper base 동시 → 같은 녹음으로 small, large-v3-turbo 다시 돌리기 |
 
 브라우저마다 CSV를 내보내서 모으면 4주차 서버 Whisper 비교 때 기준값으로 써요.
@@ -82,7 +85,9 @@ cd STT-Test && python3 -m http.server 8000
 | 버튼을 눌러도 아무 반응이 없음 | 파일을 더블클릭해서(`file://`) 열었어요. 1번처럼 서버로 여세요. |
 | "마이크 권한이 거부됐어요" | 주소창 왼쪽 아이콘에서 마이크를 "허용"으로 바꾸고 새로고침. Claude 앱 안 브라우저라면 Chrome·Safari로 여세요. |
 | "Whisper 모델을 먼저 불러오세요" | Whisper를 켰으면 "모델 불러오기"를 먼저 눌러야 녹음돼요. |
-| Web Speech 체크가 회색 | 이 브라우저가 Web Speech를 지원하지 않아요(Firefox). Whisper로 재세요. |
+| Web Speech 체크가 회색 | 이 브라우저가 Web Speech를 지원하지 않아요(Firefox 160 미만, Firefox 안드로이드). Firefox를 업데이트하거나 Whisper로 재세요. |
+| "기기 안 인식" 체크가 회색 | Safari거나 브라우저가 오래됐어요. Chrome 139+나 Firefox 160+에서 쓰세요. |
+| 기기 안 인식이 "이 언어는 지원하지 않아요" | 그 브라우저에 한국어 기기 안 인식이 없어요. 서버 인식으로 재세요. |
 | 서버 STT가 "HTTP …" 또는 "Failed to fetch" | 주소가 맞는지, 서버가 켜져 있는지, CORS를 허용하는지 확인하세요. |
 | Whisper가 아주 느림 | WebGPU가 없으면 CPU(WASM)로 돌아요. tiny나 base로 바꾸세요. large-v3-turbo는 브라우저에서 매우 무거워요. |
 | 조용한데 이상한 문장이 나옴 | Whisper가 무음에서 문장을 지어내는 현상(환각)이에요. 말하기 전후 무음을 줄이세요. |

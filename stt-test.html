@@ -69,7 +69,10 @@
     <label><input type="checkbox" id="ws-on" checked> 사용</label>
     <label>언어 <input id="ws-lang" value="ko-KR" size="6"></label>
     <label>후보 개수 <input id="ws-alts" type="number" min="1" max="5" value="3" style="width:4em"></label>
-    <p class="hint" id="ws-hint">Chrome은 Google 서버, Safari는 Apple 엔진으로 인식해요. 후보가 여러 개면 "후보 최선 CER"도 같이 적어요.</p>
+    <label><input type="checkbox" id="ws-local"> 기기 안에서만 인식(processLocally)</label>
+    <button id="ws-local-check" type="button">기기 안 인식 언어 확인·설치</button>
+    <p class="hint" id="ws-local-status">기기 안 인식은 Chrome 139+, Firefox 160+에서 돼요(Safari는 안 됨). 켜면 음성이 서버로 가지 않아요.</p>
+    <p class="hint" id="ws-hint">지원: Chrome·Edge, Firefox 데스크톱 160+, Safari 14.1+ (Firefox 안드로이드는 안 됨). 기본값은 브라우저에 따라 음성을 서버로 보내 인식해요(Chrome은 Google, Safari는 Apple). 후보가 여러 개면 "후보 최선 CER"도 같이 적어요.</p>
   </fieldset>
 
   <fieldset>
@@ -195,6 +198,7 @@ console.assert(cer('', '아무말') === null, 'CER: 정답 없음');
 
 // ---------- 환경 ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const HAS_LOCAL = !!SR && 'processLocally' in SR.prototype && typeof SR.available === 'function';
 const browser = (() => {
   const u = navigator.userAgent;
   if (/Edg\//.test(u)) return 'Edge';
@@ -210,7 +214,8 @@ const hasWebGPU = async () => !!(navigator.gpu && await navigator.gpu.requestAda
   const items = [
     ['브라우저', browser],
     ['보안 컨텍스트(마이크 가능)', isSecureContext ? '예' : '아니요: localhost나 https로 열어 주세요'],
-    ['Web Speech API', SR ? '지원' : '지원 안 함'],
+    ['Web Speech API', !SR ? '지원 안 함' : window.SpeechRecognition ? '지원 (SpeechRecognition)' : '지원 (webkitSpeechRecognition)'],
+    ['기기 안 인식(processLocally)', HAS_LOCAL ? '지원' : '지원 안 함'],
     ['WebGPU', (await hasWebGPU()) ? '사용 가능' : '없음 (Whisper는 WASM으로 실행)'],
     ['CPU 코어', navigator.hardwareConcurrency ?? '알 수 없음'],
     ['메모리', navigator.deviceMemory ? `약 ${navigator.deviceMemory}GB (브라우저가 대략값만 알려 줌)` : '알 수 없음'],
@@ -222,12 +227,31 @@ const hasWebGPU = async () => !!(navigator.gpu && await navigator.gpu.requestAda
   }));
 })();
 if (!SR) {
-  // Firefox 등: 내장 음성 인식이 없으니 Whisper로 바로 테스트할 수 있게 켜 둠
+  // Firefox 160 미만·Firefox 안드로이드 등: 내장 음성 인식이 없으니 Whisper로 바로 테스트할 수 있게 켜 둠
   $('ws-on').checked = false; $('ws-on').disabled = true;
   $('wh-on').checked = true;
-  $('ws-hint').textContent = '이 브라우저(예: Firefox)는 Web Speech 음성 인식을 지원하지 않아요. 아래 Whisper를 켜 두었으니 "모델 불러오기"를 누른 뒤 녹음하세요.';
+  $('ws-hint').textContent = '이 브라우저는 Web Speech 음성 인식을 지원하지 않아요(예: Firefox 160 미만, Firefox 안드로이드). 아래 Whisper를 켜 두었으니 "모델 불러오기"를 누른 뒤 녹음하세요.';
   $('status').textContent = '이 브라우저는 Web Speech를 지원하지 않아요. Whisper 모델을 불러온 뒤 녹음하세요.';
 }
+if (!HAS_LOCAL) {
+  $('ws-local').disabled = true; $('ws-local-check').disabled = true;
+  $('ws-local-status').textContent = '이 브라우저는 기기 안 인식(processLocally)을 지원하지 않아요. Chrome 139+나 Firefox 160+에서 돼요.';
+}
+// available(): available | downloadable | downloading | unavailable
+$('ws-local-check').onclick = async () => {
+  const langs = [$('ws-lang').value || 'ko-KR'];
+  const st = $('ws-local-status');
+  try {
+    let a = await SR.available({ langs, processLocally: true });
+    if (a === 'downloadable' && confirm(`${langs[0]} 기기 안 인식 언어 팩을 내려받을까요?`)) {
+      st.textContent = '언어 팩 설치 중…';
+      const ok = await SR.install({ langs, processLocally: true });
+      a = ok ? await SR.available({ langs, processLocally: true }) : '설치 실패';
+    }
+    const msg = { available: '사용 가능해요', downloadable: '내려받아야 해요', downloading: '내려받는 중이에요', unavailable: '이 언어는 기기 안 인식을 지원하지 않아요' }[a] ?? a;
+    st.textContent = `${langs[0]} 기기 안 인식: ${msg}`;
+  } catch (e) { st.textContent = `확인 실패: ${e.message}`; }
+};
 
 // ---------- 정답 문장 ----------
 const DEFAULT_REFS = [
@@ -425,6 +449,8 @@ function startWebSpeech(t0) {
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = Math.max(1, +$('ws-alts').value || 1);
+  st.local = HAS_LOCAL && $('ws-local').checked;
+  if (st.local) rec.processLocally = true; // 서버로 보내지 않고 기기 안에서만 인식
   st.rec = rec;
   rec.onresult = e => {
     const now = performance.now();
@@ -448,7 +474,7 @@ function startWebSpeech(t0) {
 }
 
 function webSpeechRow(st, ref, tStop, dur) {
-  const engine = `Web Speech (${$('ws-lang').value || 'ko-KR'})`;
+  const engine = `Web Speech (${$('ws-lang').value || 'ko-KR'}${st.local ? ', 기기 안' : ''})`;
   const text = st.finals.map(f => f[0]).join(' ').trim();
   const hyp = text || st.interim.trim();
   if (!hyp) return addRow({ engine, ref, hyp: '', error: st.error || '인식 결과 없음' });
