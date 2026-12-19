@@ -1,11 +1,16 @@
 # STT 테스트 페이지 사용법
 
-같은 말을 여러 STT 엔진에 넣고 **정확도(CER)·지연·처리 속도(RTF)**를 비교하는 조사용 페이지예요. 서비스 코드가 아니라서 배포하지 않아요.
+같은 말을 여러 STT 엔진에 넣고 **정확도(CER)·지연·처리 속도(RTF)**를 비교하는 조사용 페이지예요.
+
+**바로 열기: https://molru-1.github.io/STT-Test/stt-test.html**
+(설치 없이 PC·휴대폰 Chrome이나 Safari에서 열면 돼요. main 브랜치에 푸시하면 1분쯤 뒤 반영돼요.)
 
 - 파일: [stt-test.html](stt-test.html) (이 파일 하나로 동작, 다른 파일 필요 없음)
 - 작성: 준우 · 2026-12-19
 
 ## 1. 실행
+
+위 주소로 열면 돼요. 내 컴퓨터에서 고친 파일을 시험할 때만 아래처럼 서버를 띄워요.
 
 ```bash
 git clone https://github.com/molru-1/STT-Test.git
@@ -14,7 +19,7 @@ cd STT-Test && python3 -m http.server 8000
 
 **Chrome이나 Safari**에서 `http://localhost:8000/stt-test.html`을 열어요.
 
-- 마이크는 `localhost`나 `https` 주소에서만 열려요. 휴대폰에서 테스트하려면 https 주소가 필요해요.
+- 마이크는 `localhost`나 `https` 주소에서만 열려요. 휴대폰에서는 위 https 주소를 쓰세요.
 - **Claude 앱 안 브라우저는 마이크를 막아요.** "마이크 권한이 거부됐어요"가 나오면 Chrome이나 Safari로 여세요.
 
 ## 2. 브라우저별로 되는 것
