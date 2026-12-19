@@ -1,9 +1,29 @@
+# 바로가기
+
+설치 없이 브라우저에서 바로 열려요(GitHub Pages). main에 푸시하면 1분쯤 뒤 반영돼요.
+
+**테스트 페이지**
+| 페이지 | 하는 일 |
+|---|---|
+| [STT 테스트](https://molru-1.github.io/STT-Test/stt-test.html) | Web Speech·Whisper·서버 STT의 정확도·지연 비교 |
+| [검색 알고리즘 테스트](https://molru-1.github.io/STT-Test/search-test.html) | BM25·벡터·하이브리드·리랭커 비교 |
+| [RAG 테스트](https://molru-1.github.io/STT-Test/rag-test.html) | 키·Base URL·모델을 골라 답변 출처 정확도 채점 |
+| [접근성 테스트](https://molru-1.github.io/STT-Test/a11y-test.html) | axe 자동 검사, 구조 보기, 스크린 리더 확인 기록 |
+
+**와이어프레임 Demo** (모양만, 기능 없음)
+| [1. 체험 계정 시작](https://molru-1.github.io/STT-Test/Demo/index.html) | [2. 홈](https://molru-1.github.io/STT-Test/Demo/home.html) | [3. 검색 결과](https://molru-1.github.io/STT-Test/Demo/search.html) | [4. 재생](https://molru-1.github.io/STT-Test/Demo/play.html) | [5. 라이브](https://molru-1.github.io/STT-Test/Demo/live.html) | [6. 설정](https://molru-1.github.io/STT-Test/Demo/settings.html) |
+|---|---|---|---|---|---|
+
+**문서**
+- [브라우저·스크린 리더 비교](BROWSER_SCREEN_READER.md)
+- [스크린 리더 사용 안내](SCREEN_READER_GUIDE.md)
+
+---
+
 # STT 테스트 페이지 사용법
 
 같은 말을 여러 STT 엔진에 넣고 **정확도(CER)·지연·처리 속도(RTF)**를 비교하는 조사용 페이지예요.
 
-**바로 열기: https://molru-1.github.io/STT-Test/stt-test.html**
-(설치 없이 PC·휴대폰 Chrome이나 Safari에서 열면 돼요. main 브랜치에 푸시하면 1분쯤 뒤 반영돼요.)
 
 - 파일: [stt-test.html](stt-test.html) (이 파일 하나로 동작, 다른 파일 필요 없음)
 - 작성: 준우 · 2026-12-19
@@ -16,7 +36,7 @@
 
 ## 1. 실행
 
-위 주소로 열면 돼요. 내 컴퓨터에서 고친 파일을 시험할 때만 아래처럼 서버를 띄워요.
+맨 위 바로가기로 열면 돼요. 내 컴퓨터에서 고친 파일을 시험할 때만 아래처럼 서버를 띄워요.
 
 ```bash
 git clone https://github.com/molru-1/STT-Test.git
