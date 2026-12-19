@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<!--
+  STT 테스트 페이지 (준우, 조사용)
+  실행: 이 폴더에서  python3 -m http.server 8000  → http://localhost:8000/stt-test.html
+  사용법: 같은 폴더의 README.md
+  마이크는 https 또는 localhost에서만 열려요. 휴대폰 테스트는 https 주소가 필요해요.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STT 테스트 페이지</title>
+<style>
+  :root { --fg:#111; --muted:#555; --line:#ccc; --accent:#0b57d0; --bad:#b3261e; --good:#146c2e; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--fg); margin: 0 auto; max-width: 1100px; padding: 16px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 16px; top: 8px; background: #fff; padding: 4px 8px; }
+  h1 { font-size: 1.6rem; margin: .2em 0; }
+  h2 { font-size: 1.2rem; margin-top: 1.6em; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; padding: 8px 12px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  label { margin-right: 14px; display: inline-block; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 4px 0; }
+  textarea, input[type=text], input[type=url], input:not([type]) { font: inherit; }
+  textarea { width: 100%; }
+  button, .btn { font: inherit; padding: 6px 12px; border: 1px solid #888; border-radius: 6px; background: #f4f4f4; cursor: pointer; color: inherit; text-decoration: none; display: inline-block; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .rec { font-size: 1.2rem; padding: 12px 24px; background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+  .now { border: 2px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+  .big { font-size: 1.6rem; font-weight: 700; margin: 4px 0; }
+  #status { font-weight: 600; }
+  input, select, textarea, label { max-width: 100%; }
+  fieldset { min-width: 0; } /* fieldset 기본값(min-content) 때문에 좁은 화면에서 넘치는 것 방지 */
+  /* 좁은 화면에서도 가로 스크롤이 없게 칸 안에서 줄바꿈. display를 바꾸면 Safari에서 표 의미가 사라질 수 있어 건드리지 않음 */
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; margin-top: 8px; table-layout: fixed; }
+  th, td { overflow-wrap: anywhere; }
+  caption { text-align: left; color: var(--muted); }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f4f4f4; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--good); font-weight: 600; }
+  .err { color: var(--bad); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header>
+  <h1>STT 테스트 페이지</h1>
+  <p class="hint">같은 말을 여러 STT 엔진에 동시에 넣고 정확도(CER), 지연 시간, 처리 속도(RTF)를 잽니다. 결과는 이 브라우저에만 저장되고 CSV로 내보낼 수 있어요.</p>
+</header>
+
+<main id="main">
+<section aria-labelledby="h-env">
+  <h2 id="h-env">1. 환경</h2>
+  <dl id="env"></dl>
+</section>
+
+<section aria-labelledby="h-engines">
+  <h2 id="h-engines">2. 테스트할 엔진</h2>
+
+  <fieldset>
+    <legend>Web Speech API (브라우저 내장)</legend>
+    <label><input type="checkbox" id="ws-on" checked> 사용</label>
+    <label>언어 <input id="ws-lang" value="ko-KR" size="6"></label>
+    <label>후보 개수 <input id="ws-alts" type="number" min="1" max="5" value="3" style="width:4em"></label>
+    <p class="hint" id="ws-hint">Chrome은 Google 서버, Safari는 Apple 엔진으로 인식해요. 후보가 여러 개면 "후보 최선 CER"도 같이 적어요.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Whisper (이 브라우저 안에서 실행, transformers.js)</legend>
+    <label><input type="checkbox" id="wh-on"> 사용</label>
+    <label>모델
+      <select id="wh-model">
+        <option value="onnx-community/whisper-tiny">tiny (가장 작음)</option>
+        <option value="onnx-community/whisper-base" selected>base</option>
+        <option value="onnx-community/whisper-small">small</option>
+        <option value="onnx-community/whisper-large-v3-turbo">large-v3-turbo (매우 큼)</option>
+      </select>
+    </label>
+    <label>실행 장치
+      <select id="wh-device">
+        <option value="auto">자동 (WebGPU 있으면 WebGPU)</option>
+        <option value="webgpu">WebGPU</option>
+        <option value="wasm">WASM (CPU)</option>
+      </select>
+    </label>
+    <label>정밀도
+      <select id="wh-dtype">
+        <option value="auto">자동</option>
+        <option>q8</option><option>q4</option><option>fp16</option><option>fp32</option>
+      </select>
+    </label>
+    <button id="wh-load" type="button">모델 불러오기</button>
+    <p class="hint" id="wh-status">불러오지 않음. 처음에는 모델을 내려받느라 오래 걸려요(다음부터는 브라우저 캐시 사용).</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>서버 STT (직접 띄운 서버)</legend>
+    <label><input type="checkbox" id="sv-on"> 사용</label>
+    <label>주소 <input id="sv-url" type="url" size="44" placeholder="http://localhost:8001/v1/audio/transcriptions"></label>
+    <label>모델 이름 <input id="sv-model" size="28" placeholder="예: large-v3-turbo"></label>
+    <p class="hint">OpenAI 호환 형식(POST multipart: file, model, language) 서버용이에요. 응답 JSON의 text를 읽고, 서버가 CORS를 허용해야 해요. 유료 API 키 입력란은 일부러 넣지 않았어요(팀 규칙: 비용이 드는 작업은 날짜 전에 하지 않음).</p>
+  </fieldset>
+</section>
+
+<section aria-labelledby="h-test">
+  <h2 id="h-test">3. 테스트</h2>
+  <label for="refs" style="display:block">정답 문장 목록 (한 줄에 하나, 고쳐도 돼요)</label>
+  <textarea id="refs" rows="7"></textarea>
+
+  <div class="now">
+    <p>지금 읽을 문장 (<span id="ref-pos"></span>)</p>
+    <p id="ref-now" class="big"></p>
+    <button id="prev" type="button">이전 문장</button>
+    <button id="next" type="button">다음 문장</button>
+  </div>
+
+  <label><input type="checkbox" id="auto-next" checked> 측정 뒤 다음 문장으로 넘어가기</label>
+  <label>환경 메모 <input id="note" size="30" placeholder="예: 조용한 방, 맥북 내장 마이크"></label>
+
+  <p>
+    <!-- 한 글자 전역 단축키는 일부러 없음: NVDA 등 스크린 리더 단축키와 겹쳐요. 버튼은 Tab + Enter/Space로 눌러요. -->
+    <button id="rec" class="rec" type="button" aria-pressed="false">녹음 시작</button>
+    <button id="rerun" type="button" disabled>마지막 녹음을 Whisper·서버로 다시 돌리기</button>
+    <a id="dl-audio" class="btn" hidden>마지막 녹음 저장</a>
+  </p>
+  <p id="status" role="status">준비됨</p>
+  <p>중간 인식 결과(Web Speech): <span id="interim"></span></p>
+</section>
+
+<section aria-labelledby="h-sum">
+  <h2 id="h-sum">4. 엔진별 요약</h2>
+  <table id="sum">
+    <caption>오류가 난 시도는 평균에서 빼요.</caption>
+    <thead><tr><th scope="col">엔진</th><th scope="col">횟수</th><th scope="col">평균 CER</th><th scope="col">정확히 일치</th><th scope="col">평균 지연(ms)</th><th scope="col">중앙값 지연(ms)</th><th scope="col">평균 RTF</th><th scope="col">오류</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section aria-labelledby="h-log">
+  <h2 id="h-log">5. 전체 기록</h2>
+  <button id="csv" type="button">CSV로 내보내기</button>
+  <button id="clear" type="button">기록 지우기</button>
+  <table id="log">
+    <thead><tr><th scope="col">#</th><th scope="col">엔진</th><th scope="col">정답</th><th scope="col">인식 결과</th><th scope="col">CER</th><th scope="col">후보 최선 CER</th><th scope="col">일치</th><th scope="col">지연(ms)</th><th scope="col">첫 결과(ms)</th><th scope="col">처리(ms)</th><th scope="col">RTF</th><th scope="col">녹음 길이(s)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">측정 방법</h2>
+  <ul>
+    <li><b>CER</b>(글자 오류율) = 편집 거리 ÷ 정답 글자 수. 띄어쓰기와 문장부호는 빼고 비교해요. "21회"와 "이십일 회"는 다르게 셉니다(숫자 후처리 전 상태를 보려는 것).</li>
+    <li><b>정확히 일치</b>: 띄어쓰기·문장부호를 뺀 뒤 정답과 완전히 같으면 일치예요.</li>
+    <li><b>지연</b>: "녹음 끝"을 누른 순간부터 최종 글자가 나온 순간까지. Web Speech는 말하는 도중에 최종 결과가 이미 나왔으면 0이에요. 다시 돌리기는 버튼을 누른 순간부터 재요.</li>
+    <li><b>첫 결과</b>: Web Speech만. 녹음 시작부터 첫 중간 결과가 나온 순간까지.</li>
+    <li><b>처리 / RTF</b>: Whisper는 모델 추론 시간, RTF = 처리 시간 ÷ 녹음 길이(1보다 작으면 실시간보다 빠름). 서버는 왕복 시간만 있어요.</li>
+    <li>Whisper는 모델을 불러온 뒤 1초짜리 무음으로 한 번 미리 돌려서(워밍업) 첫 측정이 느려지지 않게 해요.</li>
+  </ul>
+</section>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+// ---------- 정확도 ----------
+const norm = s => (s || '').normalize('NFC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+function lev(a, b) {
+  a = [...a]; b = [...b];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function cer(ref, hyp) {
+  const r = norm(ref);
+  return r ? lev(r, norm(hyp)) / r.length : null;
+}
+// 자체 점검
+console.assert(cer('10초 앞으로', '10초앞으로.') === 0, 'CER: 띄어쓰기·문장부호 무시');
+console.assert(Math.abs(cer('재생해', '재생헤') - 1 / 3) < 1e-9, 'CER: 한 글자 틀림');
+console.assert(cer('멈춰', '') === 1, 'CER: 빈 결과');
+console.assert(cer('', '아무말') === null, 'CER: 정답 없음');
+
+// ---------- 환경 ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const browser = (() => {
+  const u = navigator.userAgent;
+  if (/Edg\//.test(u)) return 'Edge';
+  if (/Firefox\/|FxiOS/.test(u)) return 'Firefox';
+  if (/iPhone|iPad/.test(u)) return 'iOS(WebKit)';
+  if (/Chrome\//.test(u)) return /Android/.test(u) ? 'Chrome(Android)' : 'Chrome';
+  if (/Safari\//.test(u)) return 'Safari';
+  return '기타';
+})();
+const hasWebGPU = async () => !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
+
+(async () => {
+  const items = [
+    ['브라우저', browser],
+    ['보안 컨텍스트(마이크 가능)', isSecureContext ? '예' : '아니요: localhost나 https로 열어 주세요'],
+    ['Web Speech API', SR ? '지원' : '지원 안 함'],
+    ['WebGPU', (await hasWebGPU()) ? '사용 가능' : '없음 (Whisper는 WASM으로 실행)'],
+    ['CPU 코어', navigator.hardwareConcurrency ?? '알 수 없음'],
+    ['메모리', navigator.deviceMemory ? `약 ${navigator.deviceMemory}GB (브라우저가 대략값만 알려 줌)` : '알 수 없음'],
+  ];
+  $('env').replaceChildren(...items.flatMap(([k, v]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    return [dt, dd];
+  }));
+})();
+if (!SR) {
+  // Firefox 등: 내장 음성 인식이 없으니 Whisper로 바로 테스트할 수 있게 켜 둠
+  $('ws-on').checked = false; $('ws-on').disabled = true;
+  $('wh-on').checked = true;
+  $('ws-hint').textContent = '이 브라우저(예: Firefox)는 Web Speech 음성 인식을 지원하지 않아요. 아래 Whisper를 켜 두었으니 "모델 불러오기"를 누른 뒤 녹음하세요.';
+  $('status').textContent = '이 브라우저는 Web Speech를 지원하지 않아요. Whisper 모델을 불러온 뒤 녹음하세요.';
+}
+
+// ---------- 정답 문장 ----------
+const DEFAULT_REFS = [
+  '재생', '멈춰', '10초 앞으로', '10초 뒤로', '처음부터', '해설 꺼 줘', '자막 켜 줘', '자막 스타일 바꿔 줘',
+  '볼륨 올려 줘', '속도 1.5배로', '예시 드라마 21회 틀어줘', '첫 번째 거 틀어줘', '주인공이 우는 장면 찾아줘',
+  '오늘 라이브 방송 뭐 있어', '다큐멘터리 검색해 줘',
+];
+$('refs').value = localStorage.getItem('stt-test-refs') ?? DEFAULT_REFS.join('\n');
+let refIdx = 0;
+const refList = () => $('refs').value.split('\n').map(s => s.trim()).filter(Boolean);
+function showRef() {
+  const list = refList();
+  refIdx = Math.min(refIdx, Math.max(list.length - 1, 0));
+  $('ref-now').textContent = list[refIdx] ?? '(문장이 없어요)';
+  $('ref-pos').textContent = `${list.length ? refIdx + 1 : 0} / ${list.length}`;
+}
+$('refs').addEventListener('input', () => { localStorage.setItem('stt-test-refs', $('refs').value); showRef(); });
+$('prev').onclick = () => { refIdx = Math.max(0, refIdx - 1); showRef(); };
+$('next').onclick = () => { refIdx = Math.min(refList().length - 1, refIdx + 1); showRef(); };
+showRef();
+
+const say = msg => { $('status').textContent = msg; };
+
+// ---------- 기록 ----------
+const rows = JSON.parse(localStorage.getItem('stt-test-rows') || '[]');
+const save = () => localStorage.setItem('stt-test-rows', JSON.stringify(rows));
+const fmt = (v, d = 0) => (v == null || Number.isNaN(v)) ? '' : v.toFixed(d);
+const pct = v => v == null ? '' : `${(v * 100).toFixed(1)}%`;
+
+function addRow(r) {
+  r.id = rows.length + 1;
+  r.time = new Date().toISOString();
+  r.browser = browser;
+  r.note ??= $('note').value;
+  if (!r.error) {
+    r.cer = cer(r.ref, r.hyp);
+    r.exact = norm(r.ref) === norm(r.hyp);
+    r.rtf = r.proc != null && r.dur ? r.proc / (r.dur * 1000) : null; // proc는 ms, dur는 초
+  }
+  rows.push(r); save(); renderRow(r); renderSummary();
+  say(r.error ? `${r.engine}: 오류 (${r.error})` : `${r.engine}: "${r.hyp}" · CER ${pct(r.cer)} · 지연 ${fmt(r.latency)}ms`);
+}
+
+function renderRow(r) {
+  const tr = document.createElement('tr');
+  const cells = [
+    r.id, r.engine, r.ref, r.error ? `오류: ${r.error}` : r.hyp,
+    pct(r.cer), pct(r.bestCer), r.error ? '' : (r.exact ? '일치' : '다름'),
+    fmt(r.latency), fmt(r.first), fmt(r.proc), fmt(r.rtf, 2), fmt(r.dur, 1),
+  ];
+  cells.forEach((v, i) => {
+    const td = document.createElement('td');
+    td.textContent = v ?? '';
+    if (i >= 4 && i !== 6) td.className = 'num';
+    if (i === 6 && r.exact) td.className = 'ok';
+    if (i === 3 && r.error) td.className = 'err';
+    tr.append(td);
+  });
+  $('log').tBodies[0].prepend(tr);
+}
+
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function renderSummary() {
+  const groups = new Map();
+  for (const r of rows) {
+    const key = `${r.engine} · ${r.browser}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const body = $('sum').tBodies[0];
+  body.replaceChildren();
+  for (const [key, list] of groups) {
+    const ok = list.filter(r => !r.error);
+    const lat = ok.map(r => r.latency).filter(v => v != null);
+    const rtf = ok.map(r => r.rtf).filter(v => v != null);
+    const tr = document.createElement('tr');
+    [key, ok.length, pct(mean(ok.map(r => r.cer).filter(v => v != null))),
+     ok.length ? pct(ok.filter(r => r.exact).length / ok.length) : '',
+     fmt(mean(lat)), fmt(median(lat)), fmt(mean(rtf), 2), list.length - ok.length,
+    ].forEach((v, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = v ?? ''; tr.append(td); });
+    body.append(tr);
+  }
+}
+rows.forEach(renderRow); renderSummary();
+
+$('clear').onclick = () => {
+  if (!confirm('기록을 모두 지울까요? 되돌릴 수 없어요. 필요하면 먼저 CSV로 내보내세요.')) return;
+  rows.length = 0; save(); $('log').tBodies[0].replaceChildren(); renderSummary(); say('기록을 지웠어요.');
+};
+$('csv').onclick = () => {
+  const cols = ['id', 'time', 'browser', 'note', 'engine', 'ref', 'hyp', 'cer', 'bestCer', 'exact', 'latency', 'first', 'proc', 'rtf', 'dur', 'error'];
+  const esc = v => v == null ? '' : `"${String(v).replace(/"/g, '""')}"`;
+  const csv = '\uFEFF' + [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `stt-test-${browser}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+// ---------- Whisper (transformers.js) ----------
+let tf = null, wh = null; // wh = { pipe, label }
+for (const id of ['wh-model', 'wh-device', 'wh-dtype']) {
+  $(id).addEventListener('change', () => { if (wh) { wh = null; $('wh-status').textContent = '설정이 바뀌었어요. 모델을 다시 불러와 주세요.'; } });
+}
+$('wh-load').onclick = async () => {
+  const btn = $('wh-load'); btn.disabled = true;
+  try {
+    const model = $('wh-model').value;
+    let device = $('wh-device').value;
+    if (device === 'auto') device = (await hasWebGPU()) ? 'webgpu' : 'wasm';
+    let dtype = $('wh-dtype').value;
+    // WebGPU는 인코더 fp32 + 디코더 q4 조합이 transformers.js Whisper 예제의 기본값
+    if (dtype === 'auto') dtype = device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8';
+    const status = $('wh-status');
+    status.textContent = '라이브러리 불러오는 중…';
+    // shortcut: CDN에서 3.x 최신을 받음, 결과가 버전마다 달라지면 버전을 고정할 것
+    tf ??= await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+    const t0 = performance.now();
+    const pipe = await tf.pipeline('automatic-speech-recognition', model, {
+      device, dtype,
+      progress_callback: p => { if (p.status === 'progress') status.textContent = `내려받는 중: ${p.file} ${Math.round(p.progress)}%`; },
+    });
+    status.textContent = '워밍업 중…';
+    await pipe(new Float32Array(16000), { language: 'korean', task: 'transcribe' });
+    const loadS = (performance.now() - t0) / 1000;
+    const dtypeName = typeof dtype === 'string' ? dtype : 'fp32+q4';
+    wh = { pipe, label: `Whisper ${model.split('whisper-')[1]} (${device}, ${dtypeName})` };
+    status.textContent = `준비됨: ${wh.label}. 불러오기+워밍업 ${loadS.toFixed(1)}초`;
+    say(`Whisper 준비됨 (${loadS.toFixed(1)}초)`);
+  } catch (e) {
+    wh = null;
+    $('wh-status').textContent = `불러오기 실패: ${e.message}`;
+    say('Whisper 불러오기 실패');
+  } finally { btn.disabled = false; }
+};
+
+async function toMono16k(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx({ sampleRate: 16000 }); // decodeAudioData가 16kHz로 리샘플
+  try {
+    const ab = await ctx.decodeAudioData(await blob.arrayBuffer());
+    return { data: ab.getChannelData(0), duration: ab.duration };
+  } finally { ctx.close(); }
+}
+
+async function runWhisper(audio, ref, tStart) {
+  const label = wh?.label ?? 'Whisper';
+  try {
+    if (!wh) throw new Error('모델을 먼저 불러오세요');
+    const { data, duration } = await audio();
+    const t1 = performance.now();
+    const out = await wh.pipe(data, { language: 'korean', task: 'transcribe' });
+    const t2 = performance.now();
+    addRow({ engine: label, ref, hyp: (out.text || '').trim(), latency: t2 - tStart, proc: t2 - t1, dur: duration });
+  } catch (e) { addRow({ engine: label, ref, hyp: '', error: e.message }); }
+}
+
+// ---------- 서버 STT ----------
+async function runServer(blob, ref, tStart, audio) {
+  const url = $('sv-url').value.trim();
+  const model = $('sv-model').value.trim();
+  const label = `서버 ${model}`.trim();
+  try {
+    if (!url) throw new Error('서버 주소가 없어요');
+    const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+    const fd = new FormData();
+    fd.append('file', blob, `audio.${ext}`);
+    if (model) fd.append('model', model);
+    fd.append('language', 'ko');
+    fd.append('response_format', 'json');
+    const res = await fetch(url, { method: 'POST', body: fd });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const t2 = performance.now();
+    const dur = await audio().then(a => a.duration, () => null);
+    addRow({ engine: label, ref, hyp: (json.text || '').trim(), latency: t2 - tStart, dur });
+  } catch (e) { addRow({ engine: label, ref, hyp: '', error: e.message }); }
+}
+
+function runFileEngines(blob, ref, tStart) {
+  let audioP = null;
+  const audio = () => (audioP ??= toMono16k(blob));
+  const jobs = [];
+  if ($('wh-on').checked) jobs.push(runWhisper(audio, ref, tStart));
+  if ($('sv-on').checked) jobs.push(runServer(blob, ref, tStart, audio));
+  return jobs;
+}
+
+// ---------- Web Speech ----------
+function startWebSpeech(t0) {
+  const st = { finals: [], interim: '', tFirst: null, tFinal: null, error: null };
+  const rec = new SR();
+  rec.lang = $('ws-lang').value || 'ko-KR';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = Math.max(1, +$('ws-alts').value || 1);
+  st.rec = rec;
+  rec.onresult = e => {
+    const now = performance.now();
+    if (st.tFirst === null) st.tFirst = now - t0;
+    // 매번 전체 결과로 다시 만듦: Safari는 continuous에서 결과를 다시 보내기도 해서
+    const finals = [];
+    let interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finals.push(Array.from({ length: r.length }, (_, k) => r[k].transcript.trim()));
+      else interim += r[0].transcript;
+    }
+    if (finals.length !== st.finals.length) st.tFinal = now;
+    st.finals = finals; st.interim = interim;
+    $('interim').textContent = [...finals.map(f => f[0]), interim].join(' ');
+  };
+  rec.onerror = e => { st.error = e.error; };
+  st.done = new Promise(res => { rec.onend = () => res(st); });
+  try { rec.start(); } catch (e) { st.error = e.message; rec.onend(); }
+  return st;
+}
+
+function webSpeechRow(st, ref, tStop, dur) {
+  const engine = `Web Speech (${$('ws-lang').value || 'ko-KR'})`;
+  const text = st.finals.map(f => f[0]).join(' ').trim();
+  const hyp = text || st.interim.trim();
+  if (!hyp) return addRow({ engine, ref, hyp: '', error: st.error || '인식 결과 없음' });
+  const latency = st.tFinal != null ? Math.max(0, st.tFinal - tStop) : performance.now() - tStop;
+  const bestCer = st.finals.length === 1 ? Math.min(...st.finals[0].map(a => cer(ref, a))) : null;
+  addRow({ engine, ref, hyp, bestCer, latency, first: st.tFirst, dur, ...(text ? {} : { note: `${$('note').value} [최종 없음, 중간 결과 사용]` }) });
+}
+
+// ---------- 녹음 ----------
+let stream = null, session = null, lastAudio = null, busy = false;
+async function getStream() {
+  stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  return stream;
+}
+function setRecUI(recording) {
+  const b = $('rec');
+  b.setAttribute('aria-pressed', String(recording));
+  b.textContent = recording ? '녹음 끝 (측정)' : '녹음 시작';
+}
+
+async function startRec() {
+  const ref = refList()[refIdx];
+  if (!ref) return say('정답 문장을 먼저 적어 주세요.');
+  if (!$('ws-on').checked && !$('wh-on').checked && !$('sv-on').checked) return say('엔진을 하나 이상 고르세요.');
+  if ($('wh-on').checked && !wh) return say('Whisper 모델을 먼저 불러오세요.');
+  let s;
+  try { s = await getStream(); }
+  catch (e) { return say(e.name === 'NotAllowedError' ? '마이크 권한이 거부됐어요. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요. Claude 앱 안 브라우저는 마이크를 막으니 Chrome이나 Safari로 여세요.' : `마이크를 열 수 없어요: ${e.message}`); }
+  const recorder = new MediaRecorder(s);
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const recDone = new Promise(res => { recorder.onstop = res; });
+  const t0 = performance.now();
+  recorder.start();
+  session = { ref, recorder, chunks, recDone, t0, ws: $('ws-on').checked ? startWebSpeech(t0) : null };
+  $('interim').textContent = '';
+  setRecUI(true);
+  say(`듣는 중: "${ref}"를 말한 뒤 녹음 끝을 누르세요.`);
+}
+
+async function stopRec() {
+  const sess = session; session = null;
+  const tStop = performance.now();
+  sess.recorder.stop();
+  sess.ws?.rec.stop();
+  setRecUI(false);
+  busy = true; $('rec').disabled = true; $('rerun').disabled = true;
+  say('측정 중…');
+  try {
+    await sess.recDone;
+    const blob = new Blob(sess.chunks, { type: sess.recorder.mimeType });
+    const dur = (tStop - sess.t0) / 1000;
+    lastAudio = { blob, ref: sess.ref };
+    const a = $('dl-audio');
+    if (a.href) URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(blob);
+    a.download = `rec-${Date.now()}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+    a.hidden = false;
+    const jobs = runFileEngines(blob, sess.ref, tStop);
+    if (sess.ws) jobs.push(sess.ws.done.then(st => webSpeechRow(st, sess.ref, tStop, dur)));
+    await Promise.all(jobs);
+    if ($('auto-next').checked && refIdx < refList().length - 1) { refIdx++; showRef(); }
+  } finally {
+    busy = false; $('rec').disabled = false; $('rerun').disabled = !lastAudio;
+  }
+}
+
+$('rec').onclick = () => { if (busy) return; session ? stopRec() : startRec(); };
+$('rerun').onclick = async () => {
+  if (!lastAudio || busy) return;
+  if (!$('wh-on').checked && !$('sv-on').checked) return say('Whisper나 서버를 하나 이상 고르세요.');
+  if ($('wh-on').checked && !wh) return say('Whisper 모델을 먼저 불러오세요.');
+  busy = true; $('rec').disabled = true; $('rerun').disabled = true;
+  say('다시 돌리는 중…');
+  try { await Promise.all(runFileEngines(lastAudio.blob, lastAudio.ref, performance.now())); }
+  finally { busy = false; $('rec').disabled = false; $('rerun').disabled = false; }
+};
+</script>
+</body>
+</html>
