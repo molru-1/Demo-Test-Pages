@@ -1,54 +1,63 @@
-# 바로가기
+# STT-Test: 나만무 준우 파트 조사·테스트 모음
 
-설치 없이 브라우저에서 바로 열려요(GitHub Pages). main에 푸시하면 1분쯤 뒤 반영돼요.
+음성 인터페이스(STT·음성 명령), 자연어 검색(RAG), 스크린 리더 대응을 정하려고 만든 조사 자료와 테스트 페이지예요. 서비스 코드가 아니라서 팀 레포에는 넣지 않아요.
 
-**테스트 페이지**
+- 작성: 준우 · 2026-12-19
+- 페이지는 설치 없이 브라우저에서 바로 열려요(GitHub Pages). main에 푸시하면 1분쯤 뒤 반영돼요.
+
+## 바로가기
+
+### 테스트 페이지
 | 페이지 | 하는 일 |
 |---|---|
-| [STT 테스트](https://molru-1.github.io/STT-Test/stt-test.html) | Web Speech·Whisper·서버 STT의 정확도·지연 비교 |
-| [검색 알고리즘 테스트](https://molru-1.github.io/STT-Test/search-test.html) | BM25·벡터·하이브리드·리랭커 비교 |
-| [RAG 테스트](https://molru-1.github.io/STT-Test/rag-test.html) | 키·Base URL·모델을 골라 답변 출처 정확도 채점 |
-| [접근성 테스트](https://molru-1.github.io/STT-Test/a11y-test.html) | axe 자동 검사, 구조 보기, 스크린 리더 확인 기록 |
+| [STT 테스트](https://molru-1.github.io/STT-Test/stt-test.html) | Web Speech(서버·기기 안)·브라우저 Whisper·서버 STT의 정확도(CER)·지연·RTF 비교 |
+| [검색 알고리즘 테스트](https://molru-1.github.io/STT-Test/search-test.html) | BM25·벡터·하이브리드(RRF)·리랭커의 Hit@k·MRR·지연 비교 |
+| [RAG 테스트](https://molru-1.github.io/STT-Test/rag-test.html) | 키·Base URL·모델을 골라 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
+| [접근성 테스트](https://molru-1.github.io/STT-Test/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
 
-**와이어프레임 Demo** (모양만, 기능 없음)
+### 와이어프레임 Demo (모양만, 기능 없음)
 | [1. 체험 계정 시작](https://molru-1.github.io/STT-Test/Demo/index.html) | [2. 홈](https://molru-1.github.io/STT-Test/Demo/home.html) | [3. 검색 결과](https://molru-1.github.io/STT-Test/Demo/search.html) | [4. 재생](https://molru-1.github.io/STT-Test/Demo/play.html) | [5. 라이브](https://molru-1.github.io/STT-Test/Demo/live.html) | [6. 설정](https://molru-1.github.io/STT-Test/Demo/settings.html) |
 |---|---|---|---|---|---|
 
-**문서**
-- [브라우저·스크린 리더 비교](BROWSER_SCREEN_READER.md)
-- [스크린 리더 사용 안내](SCREEN_READER_GUIDE.md)
+### 문서
+| 문서 | 내용 |
+|---|---|
+| [브라우저·스크린 리더 비교](BROWSER_SCREEN_READER.md) | Chrome·Safari·Firefox, VoiceOver·NVDA·TalkBack의 기능과 단점, 우리 서비스에 적용할 것 |
+| [스크린 리더 사용 안내](SCREEN_READER_GUIDE.md) | 처음 쓰는 팀원용: 켜는 법, 단축키·제스처, 10분 실습 |
+| [영상 플랫폼 접근성 디자인 가이드](docs/video_platform_accessibility_guide.md) | 참고 자료: WCAG 2.2 AA 기준 시각·청각장애 대응, 플레이어·페이지 구조, AI 자동화, 벤치마킹, 우선순위·체크리스트 |
 
----
+## 찾은 문제와 해결
+- 인식을 잘 못함 → 볼륨 증폭 기능과 간단한 잡음 제거 기능을 넣는다.
 
-# STT 테스트 페이지 사용법
+## 내 컴퓨터에서 실행
 
-같은 말을 여러 STT 엔진에 넣고 **정확도(CER)·지연·처리 속도(RTF)**를 비교하는 조사용 페이지예요.
-
-
-- 파일: [stt-test.html](stt-test.html) (이 파일 하나로 동작, 다른 파일 필요 없음)
-- 작성: 준우 · 2026-12-19
-
-
-# 찾은 문제와 해결
-- 인식을 잘 못함 -> 볼륨 증폭기능과 간단한 잡음제거기능을 넣는다.
-  
-
-
-## 1. 실행
-
-맨 위 바로가기로 열면 돼요. 내 컴퓨터에서 고친 파일을 시험할 때만 아래처럼 서버를 띄워요.
+고친 파일을 시험할 때만 서버를 띄우면 돼요. 파일을 더블클릭해서(`file://`) 열면 버튼이 동작하지 않아요.
 
 ```bash
 git clone https://github.com/molru-1/STT-Test.git
 cd STT-Test && python3 -m http.server 8000
 ```
 
-**Chrome이나 Safari**에서 `http://localhost:8000/stt-test.html`을 열어요.
+Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예: `http://localhost:8000/stt-test.html`, `http://localhost:8000/Demo/`).
 
-- 마이크는 `localhost`나 `https` 주소에서만 열려요. 휴대폰에서는 위 https 주소를 쓰세요.
-- **Claude 앱 안 브라우저는 마이크를 막아요.** "마이크 권한이 거부됐어요"가 나오면 Chrome이나 Safari로 여세요.
+- 마이크는 `localhost`나 `https` 주소에서만 열려요. 휴대폰에서는 위 Pages 주소를 쓰세요.
+- **Claude 앱 안 브라우저는 마이크를 막아요.** 녹음은 Chrome·Safari·Firefox에서 하세요.
 
-## 2. 브라우저별로 되는 것
+## 파일 구성
+
+| 파일 | 하는 일 |
+|---|---|
+| stt-test.html | STT 테스트(이 파일 하나로 동작) |
+| search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
+| search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
+| sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
+| research.css | 테스트 페이지 공통 스타일 |
+| Demo/ | 와이어프레임 6개 화면(HTML/CSS) |
+| docs/ | 참고 자료 |
+
+## STT 테스트 사용법
+
+### 1. 브라우저별로 되는 것
 
 | 브라우저 | Web Speech | Whisper(브라우저 안) | 서버 STT |
 |---|---|---|---|
@@ -58,7 +67,7 @@ cd STT-Test && python3 -m http.server 8000
 | Firefox 안드로이드 | ❌ 지원 안 함 | ✅ (WASM) | ✅ |
 | Claude 앱 안 브라우저 | ❌ 마이크 막힘 | ❌ 마이크 막힘 | ❌ 마이크 막힘 |
 
-## 3. 측정 순서
+### 2. 측정 순서
 
 1. **환경 확인 (1번 영역):** 브라우저, Web Speech 지원, WebGPU 여부를 봐요.
 2. **엔진 고르기 (2번 영역):** 여러 개를 같이 켜면 같은 녹음으로 동시에 재요.
@@ -74,7 +83,7 @@ cd STT-Test && python3 -m http.server 8000
 6. **결과 보기:** 4번 요약표(엔진·브라우저별 평균)와 5번 전체 기록을 봐요.
 7. **저장:** "CSV로 내보내기". 기록은 이 브라우저에 남아 있다가 "기록 지우기"를 누르면 지워져요.
 
-## 4. 지표 뜻
+### 3. 지표 뜻
 
 | 지표 | 뜻 | 좋은 값 |
 |---|---|---|
@@ -86,7 +95,7 @@ cd STT-Test && python3 -m http.server 8000
 
 "21회"와 "이십일 회"는 다른 글자로 세요. 숫자 후처리 전 상태를 보려는 것이에요.
 
-## 5. 추천 테스트 계획
+### 4. 추천 테스트 계획
 
 | 조건 | 조합 |
 |---|---|
@@ -98,11 +107,11 @@ cd STT-Test && python3 -m http.server 8000
 
 브라우저마다 CSV를 내보내서 모으면 4주차 서버 Whisper 비교 때 기준값으로 써요.
 
-## 6. 문제 해결
+### 5. 문제 해결
 
 | 증상 | 원인과 해결 |
 |---|---|
-| 버튼을 눌러도 아무 반응이 없음 | 파일을 더블클릭해서(`file://`) 열었어요. 1번처럼 서버로 여세요. |
+| 버튼을 눌러도 아무 반응이 없음 | 파일을 더블클릭해서(`file://`) 열었어요. "내 컴퓨터에서 실행"처럼 서버로 여세요. |
 | "마이크 권한이 거부됐어요" | 주소창 왼쪽 아이콘에서 마이크를 "허용"으로 바꾸고 새로고침. Claude 앱 안 브라우저라면 Chrome·Safari로 여세요. |
 | "Whisper 모델을 먼저 불러오세요" | Whisper를 켰으면 "모델 불러오기"를 먼저 눌러야 녹음돼요. |
 | Web Speech 체크가 회색 | 이 브라우저가 Web Speech를 지원하지 않아요(Firefox 160 미만, Firefox 안드로이드). Firefox를 업데이트하거나 Whisper로 재세요. |
@@ -112,28 +121,12 @@ cd STT-Test && python3 -m http.server 8000
 | Whisper가 아주 느림 | WebGPU가 없으면 CPU(WASM)로 돌아요. tiny나 base로 바꾸세요. large-v3-turbo는 브라우저에서 매우 무거워요. |
 | 조용한데 이상한 문장이 나옴 | Whisper가 무음에서 문장을 지어내는 현상(환각)이에요. 말하기 전후 무음을 줄이세요. |
 
-## 7. 주의
-- 음성이 가는 곳: **Whisper(브라우저)**는 이 컴퓨터 밖으로 보내지 않아요. **서버 STT**는 적은 주소로 보내요. **Web Speech**는 Chrome이면 Google 서버, Safari면 Apple 서버로 보내요.
-- 유료 STT API 키 입력란은 일부러 넣지 않았어요(팀 규칙: 비용이 드는 작업은 날짜 전에 하지 않음).
-- 녹음 파일("마지막 녹음 저장")에는 목소리가 담기니 공유할 때 본인 동의를 받으세요.
 
-## 다른 조사 페이지·문서
-
-STT 말고도 검색·RAG·접근성 조사 자료를 이 레포에 같이 둬요. 서비스 코드가 아니라서 팀 레포에는 넣지 않아요. 실행 방법은 위와 같고, 아래 HTML 페이지는 ES 모듈을 쓰니 꼭 서버로 여세요.
-
-| 파일 | 하는 일 |
-|---|---|
-| [search-test.html](search-test.html) | BM25, 벡터, 하이브리드(RRF), 리랭커의 Hit@k·MRR·지연 비교 |
-| [rag-test.html](rag-test.html) | 키·Base URL·모델을 골라 RAG 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
-| [a11y-test.html](a11y-test.html) | axe-core 자동 검사, 제목·랜드마크·상태 알림·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
-| [BROWSER_SCREEN_READER.md](BROWSER_SCREEN_READER.md) | Chrome·Safari, VoiceOver·NVDA·TalkBack 기능과 단점 |
-| [SCREEN_READER_GUIDE.md](SCREEN_READER_GUIDE.md) | 스크린 리더 처음 쓰는 팀원용 사용 안내 |
-| sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
-| search-core.js | BM25, 벡터, RRF, 채점 함수 (검색·RAG 페이지가 같이 씀) |
-| research.css | 위 페이지들의 공통 스타일 |
-
-### 주의
-- API 키는 페이지에 저장하지 않아요. 키를 파일에 적거나 커밋하지 마세요.
-- AI API를 부르는 테스트는 비용이 들어요. 팀 규칙대로 정해진 날짜 전에는 돌리지 않아요.
-- 샘플 데이터는 가짜예요. 이 데이터를 쓰는 코드는 팀 레포 main에 넣지 않아요.
-- BM25는 nori 대신 글자 2-gram으로 근사했어요. 실제 검색 엔진을 정하면 그걸로 다시 재요.
+## 주의
+- **음성이 가는 곳:** Whisper(브라우저)는 이 컴퓨터 밖으로 보내지 않아요. 서버 STT는 적은 주소로 보내요. Web Speech는 Chrome이면 Google 서버, Safari면 Apple 서버로 보내요(기기 안 인식을 켜면 Chrome·Firefox는 기기 안에서 처리).
+- **API 키:** 페이지에 저장하지 않아요. 키를 파일에 적거나 커밋하지 마세요.
+- **비용:** AI API를 부르는 테스트는 비용이 들어요. 팀 규칙대로 정해진 날짜 전에는 돌리지 않아요. 유료 STT 키 입력란도 일부러 넣지 않았어요.
+- **가짜 데이터:** sample-data.js는 가짜예요. 이 데이터를 쓰는 코드는 팀 레포 main에 넣지 않아요.
+- **검색 근사:** BM25는 nori 대신 글자 2-gram으로 근사했어요. 실제 검색 엔진을 정하면 그걸로 다시 재요.
+- **녹음 파일:** "마지막 녹음 저장" 파일에는 목소리가 담기니 공유할 때 본인 동의를 받으세요.
+- **공개:** 이 레포와 Pages 주소는 누구나 볼 수 있어요.
