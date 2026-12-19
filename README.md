@@ -1,4 +1,4 @@
-# STT-Test: 나만무 준우 파트 조사·테스트 모음
+# Demo-Test-Pages: 나만무 준우 파트 조사·테스트 모음
 
 음성 인터페이스(STT·음성 명령), 자연어 검색(RAG), 스크린 리더 대응을 정하려고 만든 조사 자료와 테스트 페이지예요. 서비스 코드가 아니라서 팀 레포에는 넣지 않아요.
 
@@ -10,13 +10,13 @@
 ### 테스트 페이지
 | 페이지 | 하는 일 |
 |---|---|
-| [STT 테스트](https://molru-1.github.io/STT-Test/stt-test.html) | Web Speech(서버·기기 안)·브라우저 Whisper·서버 STT의 정확도(CER)·지연·RTF 비교 |
-| [검색 알고리즘 테스트](https://molru-1.github.io/STT-Test/search-test.html) | BM25·벡터·하이브리드(RRF)·리랭커의 Hit@k·MRR·지연 비교 |
-| [RAG 테스트](https://molru-1.github.io/STT-Test/rag-test.html) | 키·Base URL·모델을 골라 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
-| [접근성 테스트](https://molru-1.github.io/STT-Test/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
+| [STT 테스트](https://molru-1.github.io/Demo-Test-Pages/stt-test.html) | Web Speech(서버·기기 안)·브라우저 Whisper·서버 STT의 정확도(CER)·지연·RTF 비교 |
+| [검색 알고리즘 테스트](https://molru-1.github.io/Demo-Test-Pages/search-test.html) | BM25·벡터·하이브리드(RRF)·리랭커의 Hit@k·MRR·지연 비교 |
+| [RAG 테스트](https://molru-1.github.io/Demo-Test-Pages/rag-test.html) | 키·Base URL·모델을 골라 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
+| [접근성 테스트](https://molru-1.github.io/Demo-Test-Pages/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
 
 ### 와이어프레임 Demo (모양만, 기능 없음)
-| [1. 체험 계정 시작](https://molru-1.github.io/STT-Test/Demo/index.html) | [2. 홈](https://molru-1.github.io/STT-Test/Demo/home.html) | [3. 검색 결과](https://molru-1.github.io/STT-Test/Demo/search.html) | [4. 재생](https://molru-1.github.io/STT-Test/Demo/play.html) | [5. 라이브](https://molru-1.github.io/STT-Test/Demo/live.html) | [6. 설정](https://molru-1.github.io/STT-Test/Demo/settings.html) |
+| [1. 체험 계정 시작](https://molru-1.github.io/Demo-Test-Pages/Demo/index.html) | [2. 홈](https://molru-1.github.io/Demo-Test-Pages/Demo/home.html) | [3. 검색 결과](https://molru-1.github.io/Demo-Test-Pages/Demo/search.html) | [4. 재생](https://molru-1.github.io/Demo-Test-Pages/Demo/play.html) | [5. 라이브](https://molru-1.github.io/Demo-Test-Pages/Demo/live.html) | [6. 설정](https://molru-1.github.io/Demo-Test-Pages/Demo/settings.html) |
 |---|---|---|---|---|---|
 
 ### 문서
@@ -34,8 +34,8 @@
 고친 파일을 시험할 때만 서버를 띄우면 돼요. 파일을 더블클릭해서(`file://`) 열면 버튼이 동작하지 않아요.
 
 ```bash
-git clone https://github.com/molru-1/STT-Test.git
-cd STT-Test && python3 -m http.server 8000
+git clone https://github.com/molru-1/Demo-Test-Pages.git
+cd Demo-Test-Pages && python3 -m http.server 8000
 ```
 
 Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예: `http://localhost:8000/stt-test.html`, `http://localhost:8000/Demo/`).
@@ -69,7 +69,7 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 
 ### 2. 측정 순서
 
-1. **환경 확인 (1번 영역):** 브라우저, Web Speech 지원, WebGPU 여부를 봐요.
+1. **환경 확인 (페이지 1번 영역):** 브라우저, Web Speech 지원, WebGPU 여부를 봐요.
 2. **엔진 고르기 (2번 영역):** 여러 개를 같이 켜면 같은 녹음으로 동시에 재요.
    - **Web Speech:** 그냥 켜 두면 돼요. "후보 개수"가 2 이상이면 "후보 최선 CER"도 기록해요.
      - **기기 안에서만 인식(processLocally)**을 켜면 음성이 서버로 가지 않아요(Chrome 139+, Firefox 160+). 먼저 **"기기 안 인식 언어 확인·설치"**로 `ko-KR`이 되는지 확인하세요. 서버 인식과 기기 안 인식의 정확도·지연을 비교하는 게 중요해요.

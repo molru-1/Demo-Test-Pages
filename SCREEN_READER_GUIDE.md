@@ -77,7 +77,7 @@
 
 1. 테스트 페이지를 열어요.
    ```bash
-   cd STT-Test && python3 -m http.server 8000
+   cd Demo-Test-Pages && python3 -m http.server 8000
    ```
    브라우저에서 `http://localhost:8000/search-test.html`을 열어요.
 2. `Cmd + F5`로 VoiceOver를 켜요.
