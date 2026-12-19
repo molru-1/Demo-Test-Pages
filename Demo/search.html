@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 결과 · 나만무 데모</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="header"><div class="wrap">
+  <a class="logo" href="home.html">로고 · 서비스명(미정)</a>
+  <div class="header-right">
+    <span class="mode-label">현재 모드: 시각</span>
+    <a class="btn primary" href="search.html">마이크 · 말로 찾기</a>
+    <a class="btn" href="settings.html">설정</a>
+  </div>
+</div></header>
+<main id="main"><div class="wrap">
+  <button class="heard" type="button"><div><small>인식된 문장 (음성 인식 결과)</small><q>예시 드라마 21회 틀어줘</q></div><span class="btn" aria-hidden="true">다시 말하기</span></button>
+  <h1 class="h2">검색 결과 3건</h1>
+  <ol class="results">
+    <li><a class="result" href="play.html"><span class="thumb">썸네일</span><span><span class="t">예시 드라마 21회</span><br><span class="meta">드라마 · 48분 · 해설 준비됨</span></span></a></li>
+    <li><a class="result" href="play.html"><span class="thumb">썸네일</span><span><span class="t">예시 드라마 20회</span><br><span class="meta">드라마 · 47분 · 해설 준비됨</span></span></a></li>
+    <li><a class="result" href="play.html"><span class="thumb">썸네일</span><span><span class="t">예시 드라마 스페셜</span><br><span class="meta">드라마 · 20분 · 해설 준비 중</span></span></a></li>
+  </ol>
+  <h2 class="h2 meta">상태 예시 (평소에는 보이지 않습니다)</h2>
+  <div class="two">
+    <div class="note"><b>결과 없음</b><p>‘예시 드라마 99회’에 맞는 영상을 찾지 못했습니다.</p><div class="row"><button class="btn" type="button">다시 말하기</button><a class="btn" href="home.html">장르로 찾기</a></div></div>
+    <div class="note"><b>마이크 권한 거부</b><p>마이크를 쓸 수 없습니다. 브라우저 설정에서 마이크를 허용하거나 글자로 검색해 주세요.</p><div class="row"><button class="btn" type="button">권한 허용 방법 보기</button><button class="btn" type="button">글자로 검색</button></div></div>
+  </div>
+</div></main>
+</body>
+</html>

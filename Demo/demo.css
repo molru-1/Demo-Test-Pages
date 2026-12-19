@@ -1,0 +1,156 @@
+/* 나만무 와이어프레임(저충실도) 모양만 옮긴 데모. 색·크기는 Figma 값 그대로 */
+:root {
+  --ink: #333; --ink-strong: #1a1a1a; --muted: #737373; --sub: #4d4d4d;
+  --line: #d9d9d9; --btn-line: #999; --ph: #e6e6e6; --ph-line: #b8b8b8;
+  --primary: #404040; --soft: #f2f2f2; --note: #f7f7f7; --note-line: #8c8c8c;
+  --video: #525252; --cap: #141414; --focus: #2966d1;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: #fff; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+.home .wrap { max-width: 1184px; }
+
+/* 본문 바로가기: 포커스를 받을 때만 보임 */
+.skip { position: absolute; left: -9999px; top: 10px; padding: 4px 30px; background: #fff; border: 1px solid var(--muted); border-radius: 6px; font-size: 12px; color: var(--sub); z-index: 10; }
+.skip:focus { left: 32px; }
+
+/* 머리글 */
+.header { border-bottom: 1px solid var(--line); margin-top: 42px; }
+.header .wrap { display: flex; align-items: center; gap: 24px; padding-top: 12px; padding-bottom: 12px; }
+.logo { display: grid; place-items: center; width: 220px; height: 44px; background: var(--ph); border: 1px solid var(--ph-line); border-radius: 6px; color: var(--muted); font-size: 13px; flex: none; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.mode-label { color: var(--muted); font-size: 13px; }
+
+/* 말로 찾기 바 (검색창 모양) */
+.voice-bar { flex: 0 1 498px; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 16px; background: #fff; border: 2px solid var(--primary); border-radius: 24px; cursor: pointer; text-align: left; }
+.voice-bar strong { font-size: 16px; color: #262626; }
+.voice-bar span { color: var(--muted); }
+.mic { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); flex: none; }
+
+/* 모드 토글 */
+.toggle { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border: 1px solid var(--btn-line); border-radius: 6px; cursor: pointer; }
+.toggle .on { font-weight: 700; color: var(--ink-strong); }
+.toggle .off { color: #808080; }
+.track { width: 56px; height: 30px; border-radius: 15px; background: var(--primary); padding: 4px; display: flex; }
+.track::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+
+/* 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 47px; padding: 12px 20px; border: 1px solid var(--btn-line); border-radius: 6px; background: #fff; color: var(--ink); font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn.primary, .btn[aria-pressed="true"], .seg input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* 선택지 묶음(라디오를 버튼 모양으로) */
+.seg { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.seg input { position: absolute; opacity: 0; }
+.seg span { display: inline-flex; align-items: center; min-height: 47px; padding: 12px 20px; border: 1px solid var(--btn-line); border-radius: 6px; background: #fff; font-weight: 500; cursor: pointer; }
+.seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 본문 */
+main { padding: 32px 0; }
+main .wrap { display: flex; flex-direction: column; gap: 24px; }
+.h1 { font-size: 24px; font-weight: 700; }
+.h2 { font-size: 20px; font-weight: 700; }
+.meta { color: var(--muted); font-size: 13px; }
+.note { background: var(--note); border: 1px solid var(--note-line); border-radius: 8px; padding: 16px; color: #595959; font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+.note.inline { flex-direction: row; align-items: center; font-size: 14px; }
+.note.inline p { flex: 1; }
+.note b { font-weight: 700; }
+
+/* 영상 카드 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; list-style: none; padding: 0; margin: 0; }
+.card { display: flex; flex-direction: column; gap: 8px; }
+.thumb { display: grid; place-items: center; aspect-ratio: 503 / 290; background: var(--ph); border: 1px solid var(--ph-line); border-radius: 6px; color: var(--muted); }
+.card .t { font-weight: 700; }
+.card .i { font-size: 12px; color: var(--muted); }
+.list-head { display: flex; align-items: center; gap: 12px; }
+.list-head .h2 { flex: 1; }
+
+/* 1. 시작 */
+.start { max-width: 640px; margin: 0 auto; padding: 120px 32px 56px; display: flex; flex-direction: column; gap: 24px; align-items: center; text-align: center; }
+.start .logo { width: 260px; height: 72px; font-size: 16px; }
+.start .lead { font-size: 18px; color: var(--sub); }
+.start-box { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.start-box .h2 { font-size: 15px; }
+.start-box .btn { width: 100%; }
+
+/* 모드 카드 라디오 */
+.mode-cards { display: flex; gap: 12px; border: 0; padding: 0; margin: 0; }
+.mode-cards label { flex: 1; }
+.mode-cards input { position: absolute; opacity: 0; }
+.mode-cards span { display: grid; place-items: center; height: 96px; padding: 8px; text-align: center; background: var(--soft); border: 1px solid var(--ph-line); border-radius: 6px; color: var(--sub); cursor: pointer; }
+.mode-cards input:checked + span { background: #d1d1d1; }
+.mode-cards input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 3. 검색 결과 */
+.heard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px; background: var(--soft); border: 2px solid var(--primary); border-radius: 8px; text-align: left; cursor: pointer; }
+.heard div { flex: 1; }
+.heard small { display: block; font-size: 12px; color: var(--muted); }
+.heard q { font-size: 20px; font-weight: 700; }
+.results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.result { display: flex; gap: 16px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.result .thumb { width: 160px; flex: none; aspect-ratio: 16 / 9; font-size: 12px; }
+.result .t { font-size: 16px; font-weight: 700; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* 4·5. 재생 */
+.video { position: relative; height: 520px; background: var(--video); border-radius: 8px; padding: 24px 16px; color: #d9d9d9; font-size: 13px; }
+.badge { position: absolute; top: 10px; right: 16px; padding: 4px 16px; background: var(--muted); border: 1px solid var(--ph); border-radius: 14px; color: #fff; font-size: 12px; }
+.caps { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cap { display: flex; align-items: center; gap: 8px; }
+.cap .k { width: 56px; padding: 2px 0; text-align: center; background: #999; border-radius: 4px; color: #fff; font-size: 11px; }
+.cap .s { padding: 4px 12px; background: var(--cap); border-radius: 4px; color: #fff; font-size: 20px; font-weight: 500; }
+.desc { background: var(--soft); border-radius: 8px; padding: 12px 16px; }
+.desc small { display: block; font-size: 12px; color: var(--muted); }
+.desc p { font-size: 15px; }
+.group-label { font-size: 15px; font-weight: 700; color: #262626; }
+.script li { list-style: none; color: var(--sub); }
+.script ul { padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.field { width: 100%; height: 35px; padding: 0 12px; border: 1px solid var(--btn-line); border-radius: 6px; background: #fff; }
+
+.live { display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start; }
+.live .video { height: 500px; }
+.live-main { display: flex; flex-direction: column; gap: 12px; }
+.chat { background: var(--note); border: 1px solid #ccc; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.chat .h2 { font-size: 16px; }
+.chat-log { list-style: none; margin: 0; padding: 12px; background: #fff; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--sub); }
+.chat-log .gift { font-weight: 700; color: #262626; }
+.chat-input { display: flex; gap: 8px; }
+.chat-input input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--btn-line); border-radius: 6px; }
+.chat .btn.primary { width: 100%; }
+
+/* 6. 설정 */
+.styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; border: 0; padding: 0; margin: 0; }
+.styles input { position: absolute; opacity: 0; }
+.styles label > span { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; background: #f5f5f5; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; }
+.styles input:checked + span { background: #e0e0e0; border: 2px solid var(--sub); }
+.styles input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.styles b { font-size: 15px; }
+.styles .pv { display: flex; align-items: flex-end; justify-content: center; height: 110px; padding: 10px 8px; background: var(--video); border-radius: 6px; }
+.styles .pv i { font-style: normal; padding: 3px 8px; background: var(--cap); border-radius: 4px; color: #fff; font-size: 18px; font-weight: 500; }
+.styles .pv i.big { font-size: 27px; }
+.styles small { font-size: 12px; color: var(--muted); }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.opts.two-col { grid-template-columns: 1fr 1fr; }
+.opt > legend, .opt > .lbl { font-weight: 500; padding: 0; margin-bottom: 12px; }
+.mode-cards.wide { max-width: 624px; }
+
+/* 모바일 360 */
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px; }
+  .header .wrap { flex-wrap: wrap; gap: 12px; }
+  .logo { width: 160px; }
+  .voice-bar { order: 3; flex-basis: 100%; }
+  .header-right { gap: 8px; }
+  .grid2, .two, .live, .opts, .opts.two-col, .styles { grid-template-columns: 1fr; }
+  .mode-cards { flex-direction: column; }
+  .video, .live .video { height: 220px; }
+  .cap .s { font-size: 15px; }
+  .result { align-items: flex-start; }
+  .result .thumb { width: 112px; }
+  .start { padding-top: 56px; }
+}

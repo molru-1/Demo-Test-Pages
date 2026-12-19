@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 · 나만무 데모</title>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body class="home">
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="header"><div class="wrap">
+  <a class="logo" href="home.html">로고 · 서비스명(미정)</a>
+  <a class="voice-bar" href="search.html"><span class="mic" aria-hidden="true"></span><strong>말로 찾기</strong><span>누르고 찾을 영상을 말해 주세요</span></a>
+  <div class="header-right">
+    <button class="toggle" type="button" role="switch" aria-checked="true" aria-label="모드: 시각"><span class="on">시각</span><span class="track" aria-hidden="true"></span><span class="off">청각</span></button>
+    <a class="btn" href="settings.html">설정</a>
+  </div>
+</div></header>
+<main id="main"><div class="wrap">
+  <div class="note inline" role="status"><p>(상태 예시) 연결이 끊겼습니다. 다시 연결하는 중입니다.</p><button class="btn" type="button">다시 시도</button></div>
+
+  <h2 class="h2">이어보기</h2>
+  <ul class="grid2">
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 드라마 21회</span><span class="i">12분 남음</span></a></li>
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 예능 3회</span><span class="i">30분 남음</span></a></li>
+  </ul>
+
+  <h2 class="h2">장르</h2>
+  <fieldset class="seg" aria-label="장르">
+    <label><input type="radio" name="genre" checked><span>드라마</span></label>
+    <label><input type="radio" name="genre"><span>예능</span></label>
+    <label><input type="radio" name="genre"><span>뉴스</span></label>
+    <label><input type="radio" name="genre"><span>다큐</span></label>
+    <label><input type="radio" name="genre"><span>음악</span></label>
+    <label><input type="radio" name="genre"><span>교육</span></label>
+  </fieldset>
+
+  <h2 class="h2">라이브 목록</h2>
+  <ul class="grid2">
+    <li><a class="card" href="live.html"><span class="thumb">LIVE 썸네일</span><span class="t">예시 라이브 방송</span><span class="i">LIVE · 시청자 120명 · 라이브 해설</span></a></li>
+    <li><a class="card" href="live.html"><span class="thumb">LIVE 썸네일</span><span class="t">예시 라이브 요리</span><span class="i">LIVE · 시청자 45명</span></a></li>
+    <li><a class="card" href="live.html"><span class="thumb">LIVE 썸네일</span><span class="t">예시 라이브 음악</span><span class="i">LIVE · 시청자 300명</span></a></li>
+    <li><a class="card" href="live.html"><span class="thumb">LIVE 썸네일</span><span class="t">예시 라이브 강연</span><span class="i">LIVE · 시청자 80명</span></a></li>
+  </ul>
+
+  <div class="list-head"><h2 class="h2">VOD 목록</h2><span class="meta">1 / 3</span><button class="btn" type="button" aria-label="VOD 다음 목록">→</button></div>
+  <ul class="grid2">
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 다큐 1화</span><span class="i">해설 · 소리 자막 준비됨</span></a></li>
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 뉴스</span><span class="i">소리 자막 준비됨</span></a></li>
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 교육 3강</span><span class="i">해설 준비 중</span></a></li>
+    <li><a class="card" href="play.html"><span class="thumb">썸네일</span><span class="t">예시 음악 공연</span><span class="i">소리 자막 준비됨</span></a></li>
+  </ul>
+</div></main>
+</body>
+</html>
