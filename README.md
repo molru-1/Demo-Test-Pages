@@ -91,3 +91,24 @@ cd STT-Test && python3 -m http.server 8000
 - 음성이 가는 곳: **Whisper(브라우저)**는 이 컴퓨터 밖으로 보내지 않아요. **서버 STT**는 적은 주소로 보내요. **Web Speech**는 Chrome이면 Google 서버, Safari면 Apple 서버로 보내요.
 - 유료 STT API 키 입력란은 일부러 넣지 않았어요(팀 규칙: 비용이 드는 작업은 날짜 전에 하지 않음).
 - 녹음 파일("마지막 녹음 저장")에는 목소리가 담기니 공유할 때 본인 동의를 받으세요.
+
+## 다른 조사 페이지·문서
+
+STT 말고도 검색·RAG·접근성 조사 자료를 이 레포에 같이 둬요. 서비스 코드가 아니라서 팀 레포에는 넣지 않아요. 실행 방법은 위와 같고, 아래 HTML 페이지는 ES 모듈을 쓰니 꼭 서버로 여세요.
+
+| 파일 | 하는 일 |
+|---|---|
+| [search-test.html](search-test.html) | BM25, 벡터, 하이브리드(RRF), 리랭커의 Hit@k·MRR·지연 비교 |
+| [rag-test.html](rag-test.html) | 키·Base URL·모델을 골라 RAG 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
+| [a11y-test.html](a11y-test.html) | axe-core 자동 검사, 제목·랜드마크·상태 알림·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
+| [BROWSER_SCREEN_READER.md](BROWSER_SCREEN_READER.md) | Chrome·Safari, VoiceOver·NVDA·TalkBack 기능과 단점 |
+| [SCREEN_READER_GUIDE.md](SCREEN_READER_GUIDE.md) | 스크린 리더 처음 쓰는 팀원용 사용 안내 |
+| sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
+| search-core.js | BM25, 벡터, RRF, 채점 함수 (검색·RAG 페이지가 같이 씀) |
+| research.css | 위 페이지들의 공통 스타일 |
+
+### 주의
+- API 키는 페이지에 저장하지 않아요. 키를 파일에 적거나 커밋하지 마세요.
+- AI API를 부르는 테스트는 비용이 들어요. 팀 규칙대로 정해진 날짜 전에는 돌리지 않아요.
+- 샘플 데이터는 가짜예요. 이 데이터를 쓰는 코드는 팀 레포 main에 넣지 않아요.
+- BM25는 nori 대신 글자 2-gram으로 근사했어요. 실제 검색 엔진을 정하면 그걸로 다시 재요.
