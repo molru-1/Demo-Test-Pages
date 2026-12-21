@@ -2,7 +2,7 @@
 
 음성 인터페이스(STT·음성 명령), 자연어 검색(RAG), 스크린 리더 대응을 정하려고 만든 조사 자료와 테스트 페이지예요. 서비스 코드가 아니라서 팀 레포에는 넣지 않아요.
 
-- 작성: 준우 · 2026-12-19
+- 작성: 준우 · 2026-12-19 (12-21 기획 초안·와이어프레임 v0.7 기준으로 갱신)
 - 페이지는 설치 없이 브라우저에서 바로 열려요(GitHub Pages). main에 푸시하면 1분쯤 뒤 반영돼요.
 
 ## 바로가기
@@ -16,6 +16,8 @@
 | [접근성 테스트](https://molru-1.github.io/Demo-Test-Pages/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
 
 ### 와이어프레임 Demo (모양만, 기능 없음)
+> **주의: 와이어프레임 v0.2 기준이에요.** 지금 기획(v0.7, 동영상 플랫폼·시각/청각 지원 켬 화면)과 화면 구성이 달라요. 최신 화면은 팀 Figma를 보세요.
+
 | [1. 체험 계정 시작](https://molru-1.github.io/Demo-Test-Pages/Demo/index.html) | [2. 홈](https://molru-1.github.io/Demo-Test-Pages/Demo/home.html) | [3. 검색 결과](https://molru-1.github.io/Demo-Test-Pages/Demo/search.html) | [4. 재생](https://molru-1.github.io/Demo-Test-Pages/Demo/play.html) | [5. 라이브](https://molru-1.github.io/Demo-Test-Pages/Demo/live.html) | [6. 설정](https://molru-1.github.io/Demo-Test-Pages/Demo/settings.html) |
 |---|---|---|---|---|---|
 
@@ -25,6 +27,18 @@
 | [브라우저·스크린 리더 비교](BROWSER_SCREEN_READER.md) | Chrome·Safari·Firefox, VoiceOver·NVDA·TalkBack의 기능과 단점, 우리 서비스에 적용할 것 |
 | [스크린 리더 사용 안내](SCREEN_READER_GUIDE.md) | 처음 쓰는 팀원용: 켜는 법, 단축키·제스처, 10분 실습 |
 | [영상 플랫폼 접근성 디자인 가이드](docs/video_platform_accessibility_guide.md) | 참고 자료: WCAG 2.2 AA 기준 시각·청각장애 대응, 플레이어·페이지 구조, AI 자동화, 벤치마킹, 우선순위·체크리스트 |
+
+### 기획 자료
+- [나만무 기획 초안 (12/21 제출본)](https://claude.ai/artifact/GZKbaZe3DBYAHcBCwhAHec)
+- 와이어프레임 v0.7: 팀 Figma(링크는 팀 채널에 있어요)
+
+### 준우 파트 성공 지표와 재는 도구
+| 지표 | 목표(기획 초안) | 측정(기준선 → 최종) | 재는 곳 |
+|---|---|---|---|
+| M3 자연어 검색 정답률 | 평가 질문 30문항, 1순위 80%·3순위 안 90% 이상 | 1/2 → 1/11 | [검색 테스트](https://molru-1.github.io/Demo-Test-Pages/search-test.html) (지금은 가짜 질문 23개, 실제 데이터 받으면 30문항으로) |
+| M9 음성 인식 정확도 | 문자 오류율(CER) 10% 이하 | 12/28 → 1/11 | [STT 테스트](https://molru-1.github.io/Demo-Test-Pages/stt-test.html) |
+| M10 음성 명령 응답 시간 | 중앙값 2초, p95 3초 이하 | 1/2 → 1/11 | STT 테스트의 "지연"은 인식까지만 잼. 명령 실행까지는 실제 서비스에서 잼 |
+| M11 접근성 | 핵심 흐름 3개를 키보드·스크린 리더로 완료, 자동 검사 심각 오류 0개 | 12/31 → 1/11 | [접근성 테스트](https://molru-1.github.io/Demo-Test-Pages/a11y-test.html) |
 
 ## 찾은 문제와 해결
 - 인식을 잘 못함 → 볼륨 증폭 기능과 간단한 잡음 제거 기능을 넣는다.
@@ -52,8 +66,9 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 | search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
 | sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
 | research.css | 테스트 페이지 공통 스타일 |
-| Demo/ | 와이어프레임 6개 화면(HTML/CSS) |
+| Demo/ | 와이어프레임 6개 화면(HTML/CSS, v0.2 기준) |
 | docs/ | 참고 자료 |
+| .gitignore | 맥이 만드는 `.DS_Store` 제외 |
 
 ## STT 테스트 사용법
 
