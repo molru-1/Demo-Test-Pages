@@ -22,11 +22,86 @@ Chrome·Safari에서 `http://localhost:8000`을 열어요. Python 3.12를 써요
   - 외부 API: `STT_ENGINE=openai STT_BASE_URL=… STT_API_KEY=… STT_MODEL=…`
   - 내 컴퓨터: `pip install faster-whisper` 후 `STT_ENGINE=faster-whisper STT_MODEL=base`
 
+## 검색 DB: Postgres 하이브리드 (BM25 + 벡터 HNSW + RRF + 리랭커)
+
+`.env`에 `DATABASE_URL`을 넣으면 메모리 BM25 대신 Postgres로 검색해요. 비우면 지금처럼 메모리 BM25예요.
+
+```bash
+docker compose up -d          # ParadeDB 이미지: Postgres 19 + pg_search(BM25) + pgvector, 127.0.0.1:5433
+cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요 (.env는 git에 안 올라가요)
+.venv/bin/uvicorn app:app --port 8000
+```
+
+| 단계 | 쓰는 것 | 비고 |
+|---|---|---|
+| BM25 | ParadeDB `pg_search`, 토크나이저 `pdb.lindera(korean)` | nori는 Elasticsearch 전용이라 Postgres에는 없어요. Lindera ko-dic은 nori와 같은 mecab-ko-dic 계열 사전이에요. 질문은 먼저 kiwi로 조사·명령 말을 거른 뒤 넣어요. 제목 ×3, 채널·태그 ×2 가중치 |
+| 벡터 | `pgvector` HNSW (코사인) | 임베딩 모델은 `EMBED_PROVIDER` |
+| 합치기 | RRF (k=60) | 각 단계 상위 20개 |
+| 리랭커 | `RERANK_PROVIDER` | RRF 상위 20개를 다시 정렬 |
+
+**모델 바꾸기** (`.env`):
+| 설정 | `api` | `local` | `off` |
+|---|---|---|---|
+| `EMBED_PROVIDER` | OpenAI 호환 `/embeddings` (`EMBED_BASE_URL`, `EMBED_API_KEY`, `EMBED_MODEL`) | sentence-transformers (예: `BAAI/bge-m3`) | 벡터 검색 끔 |
+| `RERANK_PROVIDER` | Jina·Cohere 형식 `/rerank` (`RERANK_BASE_URL`, `RERANK_API_KEY`, `RERANK_MODEL`) | CrossEncoder (예: `BAAI/bge-reranker-v2-m3`) | 리랭커 끔 |
+
+- 로컬 모델은 `uv pip install -p .venv -r requirements-local.txt`를 먼저 해요. 처음 실행할 때 모델 파일을 내려받아요(아래 표).
+
+**로컬 모델 조합** (12/21 이 Mac(M5, 32GB)에서 확인, 질문 7개 기준)
+| 조합 | 설정 | 내려받기 | 결과 |
+|---|---|---|---|
+| 기본(Mac GPU) | `EMBED_MODEL=jinaai/jina-embeddings-v4` `EMBED_DIM=1024`, `RERANK_MODEL=BAAI/bge-reranker-v2-m3` | 약 7.3GB + 2.3GB | 하이브리드+리랭커 7/7. 벡터 약 120ms, 리랭크 약 100ms |
+| 가벼운(글카 없이 CPU) | `MODEL_DEVICE=cpu`, `EMBED_MODEL=intfloat/multilingual-e5-small`, `RERANK_MODEL=cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | 약 0.5GB + 0.5GB | 하이브리드 7/7, 리랭커를 켜면 6/7(작은 리랭커가 "바다 소리"를 2위로 내림). 벡터 약 10ms, 리랭크 약 30ms |
+
+- **jina v4는 버전을 꼭 맞춰요.** transformers 4.52.4 + peft 0.15.2(`requirements-local.txt`). 새 버전(transformers 5.x, peft 0.22)에서는 작업별 어댑터를 못 읽는데 오류 없이 돌아가서, 결과만 엉망이 돼요(7개 중 0개).
+- **라이선스:** jina-embeddings-v4는 비상업(Qwen Research License / CC BY-NC 4.0). bge-reranker-v2-m3(Apache-2.0)와 e5-small(MIT), mmarco 리랭커는 상업 이용도 돼요. 실제 서비스에 쓰려면 팀에서 확인이 필요해요.
+- pgvector HNSW는 2000차원까지라 jina v4(2048차원)는 `EMBED_DIM=1024`로 줄여요(Matryoshka).
+- 영상 목록이나 임베딩 모델이 바뀔 때만 다시 색인해요. API 임베딩 비용을 아끼려는 것이에요.
+- 화면 위쪽 "검색 방식"에서 BM25만 / 벡터만 / 하이브리드, 리랭커 켬·끔을 골라 비교할 수 있어요. 결과마다 BM25·벡터 순위가 나와요.
+- 끄기: `docker compose down` (데이터까지 지우려면 `-v`)
+
+## 명령·검색 판단 (`POST /api/intent`)
+
+말한 문장을 검색 전에 먼저 판단해요([core/intent.py](core/intent.py)). **규칙이 먼저**(0.2ms 안팎, 무료)이고, 규칙으로 안 될 때만 LLM([core/llm.py](core/llm.py), 기본 꺼짐)을 불러요.
+
+| 말 | 판단 | 결과 |
+|---|---|---|
+| 볼륨 올리고 10초 뒤로 가 줘 | 명령 | `volume +1` → `seek -10` · "볼륨을 올리고, 10초 뒤로 갑니다." |
+| 10초 앞으로 10초 더 앞으로 | 명령(합침) | `seek +20` |
+| 해설 켜고 해설 꺼 | 명령(정리) | `description off` (같은 대상은 마지막 것만) |
+| 저택의 비밀 이십일 회 틀어줘 | 검색, **유추 가능** | 검색어 "저택의 비밀 21회", 회차 21, 1위 바로 재생 |
+| 소리 줄이고 닥터 하늘 이 회 틀어 줘 | 명령 + 검색 | `volume -1` 뒤 "닥터 하늘 2회" 검색·재생 |
+| 저번에 보던 거 이어서 틀어줘 | 검색, 유추 불가 | 시청 기록에서 최근 영상(LLM 필요 없음) |
+| 그 뭐냐 저번에 보던 거 | 검색, **유추 불가** | **LLM 필요**(시청 기록 제목을 같이 넘김) |
+| 볼륨 / 음 그러니까 좀 | 덜 끝남·모름 | LLM 필요 |
+
+- 요청: `{"text": "...", "history": ["최근 본 제목", ...], "use_llm": true}`
+- 응답: `type`(command·search·mixed·unknown), `commands[]`(name, args), `search`(query, inferable, strategy: search·history·llm, then: play·list, slots: series·episode·live·history), `needs_llm`, `reason`, `say`(낭독기 알림 문장), `engine`(rules·llm)
+- 회차: 21회·21화·이십일 회·스물한 번째·첫 회 → 숫자로 바꾸고 검색어를 "○○ 21회"로 정리해요.
+- 명령: 재생, 멈춤, 탐색(초·분), 볼륨, 음소거, 해설·자막·전체 화면 켜기/끄기, 속도(1.5배속·빠르게), N번째 결과, 다음·이전 영상, 결과 다시 읽기, 도움말
+- LLM 켜기(`.env`): `LLM_PROVIDER=api`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (OpenAI 호환 `/chat/completions`). 비용이 드니 팀 일정 전에는 켜지 마세요.
+- 시험: `tests/test_intent.py` (36개)
+
+## 정확도 재기
+
+```bash
+.venv/bin/python eval.py --preset jina    # 또는 light, env(.env 그대로)
+```
+
+시험지 `data/eval_questions.sample.json`(질문·정답·종류)로 메모리 BM25, Postgres BM25, 벡터, 하이브리드, 하이브리드+리랭커를 한 번에 비교해요. top1·top3·MRR, 질문 종류별(키워드·회차·뜻·STT 오류) 정확도, 맞는 영상이 없을 때 결과가 비는지, 평균·p95 시간이 나와요. 12/21 결과는 [eval_results.md](eval_results.md)에 있어요.
+
+**검색 1회 자원:** `bench_search.py --preset light --videos <파일>`은 서버처럼 띄워 둔 상태에서 검색 1회의 응답 시간, 파이썬 CPU, DB CPU, 메모리를 재요. 결과는 [테스트보고서-1221.md](테스트보고서-1221.md)에 있어요.
+
+**결과 없음 기준선:** `SEARCH_MIN_SIM`(0~1)을 넣으면 질문과 영상의 벡터 유사도가 그보다 낮은 결과를 뺍니다. 모델마다 값이 달라서 `eval.py --preset light --sims`로 정답·답 없는 질문의 유사도를 보고 정해요. e5-small은 0.82, jina v4는 0.60(가짜 영상 60개 기준). BM25만 쓸 때는 적용되지 않아요.
+
 ## 구조
 
 | 파일 | 하는 일 | 메인에 가져갈지 |
 |---|---|---|
 | `core/search.py` | 한국어 형태소 분석(kiwipiepy) + BM25. 명령 말("틀어줘")은 빼고 검색, 제목·채널에 가중치 | **가져감** |
+| `core/hybrid.py` | Postgres 하이브리드 검색(BM25 + HNSW → RRF → 리랭커), 색인 만들기 | **가져감**(검색 DB가 Postgres로 정해지면) |
+| `core/models.py` | 임베딩·리랭커 모델 고르기(api / local / off) | **가져감** |
+| `docker-compose.yml`, `.env.example` | 시험용 DB와 설정 예시 | 안 가져감(메인 compose에 합침) |
 | `core/stt.py` | 서버 STT(OpenAI 호환 / faster-whisper), 환경 변수로 선택 | **가져감**(예비 경로) |
 | `app.py` 위쪽 | API 규격(pydantic)과 `router` | **가져감** |
 | `app.py` 아래쪽 | 테스트 화면 제공, 샘플 데이터 읽기 | 안 가져감 |
@@ -37,11 +112,12 @@ Chrome·Safari에서 `http://localhost:8000`을 열어요. Python 3.12를 써요
 
 | 경로 | 요청 | 응답 |
 |---|---|---|
-| `POST /api/search` | `{"q": "집밥연구소 김장 영상 틀어줘", "k": 5}` (q 1~200자, k 1~20) | `{"query", "tokens": [...], "took_ms", "results": [{"rank", "video_id", "title", "channel", "score"}]}` |
+| `POST /api/search` | `{"q": "집밥연구소 김장 영상 틀어줘", "k": 5}` (q 1~200자, k 1~20). 선택: `"mode"` (`hybrid`·`bm25`·`vector`), `"rerank": true` | `{"query", "tokens": [...], "took_ms", "results": [{"rank", "video_id", "title", "channel", "score"}], "backend", "info"}` |
 | `POST /api/stt` | `multipart/form-data`, `file` = 음성(webm/ogg/m4a, 10MB 이하) | `{"text", "engine", "took_ms"}` |
-| `GET /api/health` | - | `{"ok", "videos", "stt_engine"}` |
+| `GET /api/health` | - | `{"ok", "videos", "stt_engine", "backend", "embed", "rerank"}` |
 
 오류: 빈 검색어 422, 색인 없음 503, 서버 STT 꺼짐 503, 외부 STT 실패 502, 파일 비었음 400, 너무 큼 413.
+`score`는 방식마다 범위가 달라요(BM25 0~십몇, RRF 0.0x, 리랭커 모델마다 다름). 화면은 순서만 쓰세요. `info`는 디버그용이에요.
 겹치는 말이 하나도 없으면 `results`가 빈 목록이에요(화면은 "찾지 못했습니다").
 
 ## 메인에 넣을 때
@@ -53,5 +129,5 @@ Chrome·Safari에서 `http://localhost:8000`을 열어요. Python 3.12를 써요
 5. 키워드 검색은 검색 DB(pgvector 등)가 정해지면 DB 쪽으로 옮길 수 있어요. API 규격은 그대로 둬요.
 
 ## 아직 안 한 것
-- 임베딩·LLM(12/22 자연어 검색 v0), 회차 인식("이십일 회" → 21, 12/28), 시청 기록 검색, DB 연결
+- 혜성 님 실제 데이터로 시험지·기준선 다시 정하기, LLM 답변 생성, 시청 기록 검색, 메인 DB 연결
 - 실제 마이크로 Web Speech·서버 STT를 끝까지 말해 본 것(앱 안 브라우저는 마이크가 막혀 있어요)

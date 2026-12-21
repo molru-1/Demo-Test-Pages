@@ -1,0 +1,9 @@
+# 로컬 임베딩·리랭커(jina v4, bge, e5 등)를 쓸 때만: uv pip install -p .venv -r requirements-local.txt
+# jina-embeddings-v4는 이 버전 조합에서만 어댑터(LoRA)를 제대로 읽어요. transformers 5.x나 peft 0.22에서는 어댑터를 못 읽어 결과가 엉망이었어요(12/21 확인).
+torch==2.16.0
+torchvision==0.29.2
+transformers==4.52.4
+sentence-transformers==4.1.0
+peft==0.15.2
+pillow==13.0.0
+requests==2.34.2

@@ -30,11 +30,11 @@ def transcribe(audio: bytes, filename: str, content_type: str | None, language: 
     engine = engine_name()
     t0 = time.perf_counter()
     if engine == "openai":
-        base = os.getenv("STT_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        base = (os.getenv("STT_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         key = os.getenv("STT_API_KEY")
         if not key:
             raise STTUnavailable("STT_API_KEY가 없어요")
-        model = os.getenv("STT_MODEL", "whisper-1")
+        model = (os.getenv("STT_MODEL") or "whisper-1")
         r = httpx.post(
             f"{base}/audio/transcriptions",
             headers={"Authorization": f"Bearer {key}"},
@@ -51,7 +51,7 @@ def transcribe(audio: bytes, filename: str, content_type: str | None, language: 
             from faster_whisper import WhisperModel
         except ImportError as e:
             raise STTUnavailable("faster-whisper가 설치되어 있지 않아요 (pip install faster-whisper)") from e
-        model = os.getenv("STT_MODEL", "base")
+        model = (os.getenv("STT_MODEL") or "base")
         if _whisper_model is None:
             _whisper_model = WhisperModel(model, device="auto", compute_type="int8")
         segments, _ = _whisper_model.transcribe(io.BytesIO(audio), language=language)

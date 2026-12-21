@@ -1,0 +1,17 @@
+# 내 컴퓨터 전용 시험 DB: Postgres + pg_search(BM25, 한국어 Lindera ko-dic) + pgvector(HNSW)
+# 비밀번호는 로컬 시험용이라 여기 적어 둔다. 실제 서버에서는 쓰지 않는다.
+services:
+  db:
+    image: paradedb/paradedb:latest
+    container_name: voice-search-db
+    shm_size: "2gb"   # HNSW 색인을 병렬로 만들 때 공유 메모리가 필요(기본 64MB로는 10만 개에서 실패)
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: localtest
+      POSTGRES_DB: voicesearch
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - voice_search_db:/var/lib/postgresql/
+volumes:
+  voice_search_db:
