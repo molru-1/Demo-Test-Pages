@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음성 검색 테스트 (STT + 검색 서버)</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; color: #1a1a1a; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 1.6em; }
+  button { font: inherit; padding: 10px 18px; border-radius: 6px; border: 1px solid #0b57d0; background: #fff; color: #0b57d0; cursor: pointer; }
+  button.primary { background: #0b57d0; color: #fff; font-size: 1.15rem; }
+  button[aria-pressed="true"] { background: #b3261e; border-color: #b3261e; color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #f9ab00; outline-offset: 2px; }
+  input[type=text] { font: inherit; padding: 8px; width: min(100%, 420px); box-sizing: border-box; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .box { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin: 8px 0; }
+  #status { font-weight: 600; min-height: 1.6em; }
+  .muted { color: #555; font-size: .92rem; }
+  ol#results li { margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; } th, td { border: 1px solid #ccc; padding: 6px; text-align: left; overflow-wrap: anywhere; }
+  .ok { color: #137333; font-weight: 600; } .bad { color: #b3261e; font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="main">
+<h1>음성 검색 테스트</h1>
+<p class="muted">브라우저(HTML·JS)는 마이크와 화면만, 서버(Python FastAPI)는 STT·검색을 맡아요. 서버 주소에서 열어야 동작해요(<code>uvicorn app:app</code> → <code>http://localhost:8000</code>).</p>
+
+<p id="status" role="status" aria-live="polite">준비됨</p>
+<p id="server" class="muted"></p>
+
+<h2>1. 말로 찾기</h2>
+<div class="box">
+  <fieldset style="border:0;padding:0;margin:0">
+    <legend>STT 방식</legend>
+    <label><input type="radio" name="mode" value="web" checked> 브라우저 Web Speech (MVP 방식)</label><br>
+    <label><input type="radio" name="mode" value="server"> 녹음 → 서버 STT(<code>/api/stt</code>)</label>
+  </fieldset>
+  <div class="row">
+    <button id="mic" class="primary" type="button" aria-pressed="false">말로 찾기</button>
+    <span class="muted">한 번 누르고 말한 뒤, 다시 누르면 끝나요.</span>
+  </div>
+  <p>인식된 문장: <strong id="heard">-</strong> <span id="interim" class="muted"></span></p>
+</div>
+
+<h2>2. 글자로 찾기</h2>
+<form id="text-form" class="row">
+  <label for="q">검색어</label>
+  <input id="q" type="text" placeholder="예: 집밥연구소 김장 영상 틀어줘" autocomplete="off">
+  <button type="submit">검색</button>
+</form>
+
+<h2>3. 결과</h2>
+<p id="meta" class="muted"></p>
+<ol id="results"></ol>
+
+<h2>4. 완료 기준 확인 (문장 3개 → 1순위)</h2>
+<p class="muted">샘플 데이터 기준이에요. 혜성 님 데이터로 바꾸면 아래 정답도 바꾸세요.</p>
+<button id="check" type="button">3개 실행</button>
+<table aria-label="완료 기준 결과">
+  <thead><tr><th>문장</th><th>정답</th><th>1순위</th><th>결과</th><th>검색 ms</th></tr></thead>
+  <tbody id="check-body"></tbody>
+</table>
+
+<h2>5. 기록</h2>
+<table aria-label="측정 기록">
+  <thead><tr><th>방식</th><th>문장</th><th>STT ms</th><th>검색 ms(서버/왕복)</th><th>1순위</th></tr></thead>
+  <tbody id="log"></tbody>
+</table>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const say = msg => { $('status').textContent = msg; };
+const CHECKS = [
+  ['집밥연구소 김장 영상 틀어줘', 'v1'],
+  ['저택의 비밀 21회 찾아 줘', 'v4'],
+  ['바다 소리 들려줘', 'v3'],
+];
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail ? (typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)) : `HTTP ${r.status}`);
+  return body;
+}
+
+async function search(q, how, sttMs = '') {
+  q = q.trim();
+  if (!q) return say('검색어가 비어 있어요.');
+  const t0 = performance.now();
+  try {
+    const res = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, k: 5 }) });
+    const rt = Math.round(performance.now() - t0);
+    const list = $('results'); list.replaceChildren();
+    for (const h of res.results) {
+      const li = document.createElement('li');
+      li.textContent = `${h.title} · ${h.channel} (${h.video_id}, 점수 ${h.score})`;
+      list.append(li);
+    }
+    $('meta').textContent = `검색어 조각: ${res.tokens.join(', ') || '(없음)'} · 서버 ${res.took_ms}ms · 왕복 ${rt}ms`;
+    // 와이어프레임 v0.7 낭독기 문장
+    say(res.results.length ? `${how === '글자' ? '' : '음성으로 검색함. '}"${q}" 검색 결과 ${res.results.length}개입니다. 1위: ${res.results[0].title}` : '찾지 못했습니다. 다른 말로 다시 말씀해 주세요.');
+    addLog(how, q, sttMs, `${res.took_ms} / ${rt}`, res.results[0]?.video_id ?? '-');
+    return res;
+  } catch (e) { say(`검색 실패: ${e.message}`); }
+}
+
+function addLog(...cells) {
+  const tr = document.createElement('tr');
+  for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+  $('log').prepend(tr);
+}
+
+$('text-form').onsubmit = e => { e.preventDefault(); search($('q').value, '글자'); };
+
+// ---------- 말로 찾기 ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recorder = null, stream = null, chunks = [], stopAt = 0;
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+const setPressed = on => { $('mic').setAttribute('aria-pressed', String(on)); $('mic').textContent = on ? '그만 듣기' : '말로 찾기'; };
+
+$('mic').onclick = async () => {
+  if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
+    stopAt = performance.now();
+    if (rec) rec.stop();
+    if (recorder && recorder.state === 'recording') recorder.stop();
+    return;
+  }
+  $('heard').textContent = '-'; $('interim').textContent = '';
+  if (mode() === 'web') startWebSpeech(); else startRecording();
+};
+
+function startWebSpeech() {
+  if (!SR) return say('이 브라우저는 Web Speech 음성 인식을 지원하지 않아요. 서버 STT를 고르거나 글자로 찾으세요.');
+  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+  let finalText = '';
+  rec.onresult = e => {
+    let interim = '';
+    for (const r of e.results) (r.isFinal ? (finalText = r[0].transcript) : (interim += r[0].transcript));
+    $('interim').textContent = interim;
+  };
+  rec.onerror = e => say(e.error === 'not-allowed' ? '마이크를 쓸 수 없어요. 주소창에서 마이크를 허용하거나 글자로 찾으세요.' : e.error === 'no-speech' ? '잘 듣지 못했습니다. 다시 말씀해 주세요.' : `음성 인식 오류: ${e.error}`);
+  rec.onend = () => {
+    setPressed(false); rec = null;
+    const sttMs = stopAt ? Math.round(performance.now() - stopAt) : 0; stopAt = 0;
+    $('heard').textContent = finalText || '-'; $('interim').textContent = '';
+    if (finalText) search(finalText, 'Web Speech', sttMs);
+  };
+  rec.start(); setPressed(true);
+  say('듣고 있습니다. 찾을 영상을 말씀해 주세요.');
+}
+
+async function startRecording() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { return say('마이크를 쓸 수 없어요. 주소창에서 마이크를 허용하거나 글자로 찾으세요.'); }
+  chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); setPressed(false);
+    const type = chunks[0]?.type || 'audio/webm';
+    const blob = new Blob(chunks, { type });
+    const form = new FormData(); form.append('file', blob, type.includes('ogg') ? 'speech.ogg' : type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
+    say('인식하는 중입니다.');
+    const t0 = stopAt || performance.now(); stopAt = 0;
+    try {
+      const res = await api('/api/stt', { method: 'POST', body: form });
+      const sttMs = Math.round(performance.now() - t0);
+      $('heard').textContent = res.text || '-';
+      if (res.text) search(res.text, `서버 STT (${res.engine})`, `${sttMs} (서버 ${res.took_ms})`);
+      else say('잘 듣지 못했습니다. 다시 말씀해 주세요.');
+    } catch (e) { say(`서버 STT 실패: ${e.message}`); }
+  };
+  recorder.start(); setPressed(true);
+  say('듣고 있습니다. 찾을 영상을 말씀해 주세요.');
+}
+
+// ---------- 완료 기준 확인 ----------
+$('check').onclick = async () => {
+  const body = $('check-body'); body.replaceChildren();
+  let pass = 0;
+  for (const [q, want] of CHECKS) {
+    const res = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, k: 5 }) }).catch(e => ({ error: e.message, results: [] }));
+    const top = res.results[0]?.video_id ?? '-';
+    const ok = top === want; pass += ok;
+    const tr = document.createElement('tr');
+    for (const [txt, cls] of [[q], [want], [top], [ok ? '통과' : '실패', ok ? 'ok' : 'bad'], [res.took_ms ?? res.error]]) {
+      const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.append(td);
+    }
+    body.append(tr);
+  }
+  say(`완료 기준 확인: ${CHECKS.length}개 중 ${pass}개 통과`);
+};
+
+// ---------- 서버 상태 ----------
+api('/api/health').then(h => {
+  $('server').textContent = `서버 연결됨 · 영상 ${h.videos}개 · 서버 STT: ${h.stt_engine ?? '꺼짐'}`;
+  if (!h.stt_engine) document.querySelector('input[value=server]').parentElement.append(' (지금 꺼져 있음)');
+}).catch(() => { $('server').textContent = '서버에 연결하지 못했어요. uvicorn을 실행한 뒤 http://localhost:8000 으로 여세요.'; });
+if (!SR) { document.querySelector('input[value=web]').disabled = true; document.querySelector('input[value=server]').checked = true; }
+</script>
+</body>
+</html>

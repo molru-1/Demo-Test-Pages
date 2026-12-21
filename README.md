@@ -62,6 +62,7 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 | 파일 | 하는 일 |
 |---|---|
 | stt-test.html | STT 테스트(이 파일 하나로 동작) |
+| voice-search/ | STT + 검색 **파이썬 서버** 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search/README.md) |
 | search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
 | search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
 | sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
