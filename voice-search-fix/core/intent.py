@@ -95,10 +95,10 @@ def _rule(pattern: str):
     return deco
 
 
-@_rule(rf"^(?P<n>{_NUM_WORD})\s?(?P<u>초|분)\s?(?:만\s?)?(?:더\s?)?(?P<d>앞으로|뒤로|전으로|후로|건너뛰|넘겨|되감)")
+@_rule(rf"^(?:(?P<mm>{_NUM_WORD})\s?분\s?)?(?P<n>{_NUM_WORD})\s?(?P<u>초|분)\s?(?:만\s?)?(?:더\s?)?(?P<d>앞으로|뒤로|전으로|후로|건너뛰|넘겨|되감)")
 def seek(m):
     n = to_int(m["n"]) or 10
-    sec = n * (60 if m["u"] == "분" else 1)
+    sec = n * (60 if m["u"] == "분" else 1) + (to_int(m["mm"]) or 0 if m["mm"] else 0) * 60
     return Command("seek", {"seconds": -sec if m["d"] in ("뒤로", "전으로", "되감") else sec})
 
 
@@ -138,9 +138,11 @@ def toggle(m):
     return Command(target, {"on": m["v"] not in ("꺼", "끄", "없애", "나가", "닫아")})
 
 
-@_rule(r"^(?P<x>\d(?:\.\d+)?)\s?배속?")
+@_rule(rf"^(?:재생\s?속도\s?)?(?P<x>\d(?:\.\d+)?|{_NUM_WORD})(?:\s?(?:점|쩜)\s?(?P<y>[일이삼사오육칠팔구]+|\d+))?\s?(?:배속|배(?=\s|$|로))(?:으로|로)?")
 def speed(m):
-    return Command("speed", {"rate": float(m["x"])})
+    x = float(m["x"]) if re.fullmatch(r"[\d.]+", m["x"]) else to_int(m["x"]) or 1
+    y = "".join(str(_SINO.get(c, c)) for c in m["y"] or "")  # '일 점 이오' = 1.25
+    return Command("speed", {"rate": float(f"{x:g}.{y}") if y else float(x)})
 
 
 @_rule(r"^(?:더\s?)?(?P<d>빠르게|느리게)")
@@ -234,7 +236,7 @@ def _match_commands(clause: str) -> list[Command] | None:
 
 
 # ---------- 검색 ----------
-_EPISODE = re.compile(rf"(?P<n>{_NUM_WORD}|마지막|최신)\s?(?:회|화|편|부|번째\s?(?:회|화|편|이야기)?)(?:차)?(?![가-힣])")  # 뒤에 글자가 붙으면 회차가 아님('이 부르는'≠2부)
+_EPISODE = re.compile(rf"(?!\s*(?:한|두|세|네)\s?편)(?P<n>{_NUM_WORD}|마지막|최신)\s?(?:회|화|편|부|번째\s?(?:회|화|편|이야기)?)(?:차)?(?![가-힣])")  # 뒤에 글자가 붙으면 회차가 아님('이 부르는'≠2부), '영화 한 편'은 세는 말
 
 
 def _search_from(clause: str) -> SearchIntent:

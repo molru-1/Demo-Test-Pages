@@ -10,7 +10,9 @@
     "요리",
     "김장",
     "김치"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v2",
@@ -21,7 +23,9 @@
     "요리",
     "저녁",
     "초보"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v3",
@@ -32,7 +36,9 @@
     "자연",
     "바다",
     "수면"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v4",
@@ -42,7 +48,9 @@
    "tags": [
     "드라마",
     "미스터리"
-   ]
+   ],
+   "series_title": "저택의 비밀",
+   "episode": 21
   },
   {
    "video_id": "v5",
@@ -52,7 +60,9 @@
    "tags": [
     "드라마",
     "미스터리"
-   ]
+   ],
+   "series_title": "저택의 비밀",
+   "episode": 22
   },
   {
    "video_id": "v6",
@@ -63,7 +73,9 @@
     "자연",
     "숲",
     "새소리"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v7",
@@ -74,7 +86,9 @@
     "공부",
     "라이브",
     "바다"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v8",
@@ -85,7 +99,9 @@
     "여행",
     "제주",
     "바다"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v9",
@@ -95,7 +111,9 @@
    "tags": [
     "드라마",
     "미스터리"
-   ]
+   ],
+   "series_title": "저택의 비밀",
+   "episode": 1
   },
   {
    "video_id": "v10",
@@ -105,7 +123,9 @@
    "tags": [
     "드라마",
     "미스터리"
-   ]
+   ],
+   "series_title": "저택의 비밀",
+   "episode": 20
   },
   {
    "video_id": "v11",
@@ -115,7 +135,9 @@
    "tags": [
     "드라마",
     "비하인드"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v12",
@@ -125,7 +147,9 @@
    "tags": [
     "드라마",
     "의학"
-   ]
+   ],
+   "series_title": "닥터 하늘",
+   "episode": 1
   },
   {
    "video_id": "v13",
@@ -135,7 +159,9 @@
    "tags": [
     "드라마",
     "의학"
-   ]
+   ],
+   "series_title": "닥터 하늘",
+   "episode": 2
   },
   {
    "video_id": "v14",
@@ -145,7 +171,9 @@
    "tags": [
     "드라마",
     "의학"
-   ]
+   ],
+   "series_title": "닥터 하늘",
+   "episode": 15
   },
   {
    "video_id": "v15",
@@ -155,7 +183,9 @@
    "tags": [
     "드라마",
     "로맨스"
-   ]
+   ],
+   "series_title": "봄날의 편지",
+   "episode": 3
   },
   {
    "video_id": "v16",
@@ -165,7 +195,9 @@
    "tags": [
     "드라마",
     "로맨스"
-   ]
+   ],
+   "series_title": "봄날의 편지",
+   "episode": 4
   },
   {
    "video_id": "v17",
@@ -175,7 +207,9 @@
    "tags": [
     "드라마",
     "사극"
-   ]
+   ],
+   "series_title": "왕의 정원",
+   "episode": 10
   },
   {
    "video_id": "v18",
@@ -185,7 +219,9 @@
    "tags": [
     "드라마",
     "사극"
-   ]
+   ],
+   "series_title": "왕의 정원",
+   "episode": 11
   },
   {
    "video_id": "v19",
@@ -195,7 +231,9 @@
    "tags": [
     "예능",
     "캠핑"
-   ]
+   ],
+   "series_title": "주말 캠핑단",
+   "episode": 5
   },
   {
    "video_id": "v20",
@@ -206,7 +244,9 @@
     "요리",
     "찌개",
     "한식"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v21",
@@ -217,7 +257,9 @@
     "베이킹",
     "크리스마스",
     "디저트"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v22",
@@ -227,7 +269,9 @@
    "tags": [
     "요리",
     "분식"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v23",
@@ -238,7 +282,9 @@
     "요리",
     "채식",
     "건강"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v24",
@@ -249,7 +295,9 @@
     "요리",
     "자취",
     "간단"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v25",
@@ -260,7 +308,9 @@
     "요리",
     "김장",
     "한식"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v26",
@@ -271,7 +321,9 @@
     "자연",
     "비",
     "수면"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v27",
@@ -282,7 +334,9 @@
     "자연",
     "캠핑",
     "불멍"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v28",
@@ -293,7 +347,9 @@
     "자연",
     "겨울",
     "수면"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v29",
@@ -304,7 +360,9 @@
     "자연",
     "계곡",
     "여름"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v30",
@@ -315,7 +373,9 @@
     "공부",
     "라이브",
     "비"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v31",
@@ -326,7 +386,9 @@
     "코딩",
     "라이브",
     "파이썬"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v32",
@@ -337,7 +399,9 @@
     "여행",
     "부산",
     "바다"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v33",
@@ -348,7 +412,9 @@
     "여행",
     "강릉",
     "카페"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v34",
@@ -359,7 +425,9 @@
     "여행",
     "일본",
     "해외"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v35",
@@ -370,7 +438,9 @@
     "여행",
     "서울",
     "역사"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v36",
@@ -381,7 +451,9 @@
     "음악",
     "피아노",
     "수면"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v37",
@@ -392,7 +464,9 @@
     "음악",
     "발라드",
     "추억"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v38",
@@ -403,7 +477,9 @@
     "음악",
     "크리스마스",
     "캐럴"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v39",
@@ -414,7 +490,9 @@
     "음악",
     "기타",
     "강의"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v40",
@@ -424,7 +502,9 @@
    "tags": [
     "운동",
     "홈트"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v41",
@@ -435,7 +515,9 @@
     "운동",
     "스트레칭",
     "건강"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v42",
@@ -446,7 +528,9 @@
     "운동",
     "요가",
     "아침"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v43",
@@ -457,7 +541,9 @@
     "수어",
     "교육",
     "접근성"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v44",
@@ -468,7 +554,9 @@
     "영화",
     "화면해설",
     "접근성"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v45",
@@ -479,7 +567,9 @@
     "동물",
     "고양이",
     "브이로그"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v46",
@@ -490,7 +580,9 @@
     "동물",
     "강아지",
     "훈련"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v47",
@@ -501,7 +593,9 @@
     "뉴스",
     "경제",
     "교육"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v48",
@@ -512,7 +606,9 @@
     "과학",
     "어린이",
     "실험"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v49",
@@ -523,7 +619,9 @@
     "영어",
     "교육",
     "여행"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v50",
@@ -534,7 +632,9 @@
     "역사",
     "한국사",
     "교육"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v51",
@@ -545,7 +645,9 @@
     "사진",
     "스마트폰",
     "팁"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v52",
@@ -556,7 +658,9 @@
     "IT",
     "노트북",
     "리뷰"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v53",
@@ -567,7 +671,9 @@
     "게임",
     "보드게임",
     "가족"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v54",
@@ -578,7 +684,9 @@
     "음악",
     "어린이",
     "동요"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v55",
@@ -589,7 +697,9 @@
     "그림",
     "어린이",
     "공룡"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v56",
@@ -600,7 +710,9 @@
     "스포츠",
     "축구",
     "하이라이트"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v57",
@@ -611,7 +723,9 @@
     "운동",
     "달리기",
     "마라톤"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v58",
@@ -622,7 +736,9 @@
     "음악",
     "라이브",
     "크리스마스"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v59",
@@ -633,7 +749,9 @@
     "스포츠",
     "야구",
     "라이브"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   },
   {
    "video_id": "v60",
@@ -644,7 +762,9 @@
     "생활",
     "자취",
     "정리"
-   ]
+   ],
+   "series_title": null,
+   "episode": null
   }
  ]
 }

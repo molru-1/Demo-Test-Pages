@@ -12,6 +12,10 @@
 
 | 문서 | 내용 |
 | --- | --- |
+| **[에이전트-세방식-비교-1222.md](docs/에이전트-세방식-비교-1222.md)** | **최신 요약:** 전부 LLM / 일반 규칙 / 현재의 정확도·지연시간·자원·가격, 모델 비교 |
+| [LLM전용-규칙혼합-비교-1222.md](docs/LLM전용-규칙혼합-비교-1222.md) | 위 요약의 자세한 측정값 전부 |
+| [지연시간-개선-1222.md](docs/지연시간-개선-1222.md) | 먼저 검색과 게이트웨이 설정 시험 |
+| [에이전트측정-1222.md](docs/에이전트측정-1222.md) | 에이전트 첫 측정(전부 LLM), 동시 요청 |
 | [진행정리-1221.md](docs/진행정리-1221.md) | 12/21까지 한 일, 모델·정확도·남은 일 |
 | [테스트보고서-1221.md](docs/테스트보고서-1221.md) | 정확도·속도·자원·저장 공간·동시 요청 부하(T1~T10) |
 | [문제보고서-1221.md](docs/문제보고서-1221.md) | 부하 테스트에서 찾은 문제 8개(P1~P8) |
@@ -25,6 +29,9 @@
 | [app.py](app.py) | API(`/api/search`·`/api/stt`·`/api/intent`·`/api/health`) |
 | [core/hybrid.py](core/hybrid.py) | Postgres 하이브리드 검색, 연결 풀, 색인 상태 |
 | [core/models.py](core/models.py) | 임베딩·리랭커 모델 |
+| [agent.py](agent.py) | 음성 에이전트(규칙 → LLM) |
+| [agent_rules.json](agent_rules.json) · [agent_rules.py](agent_rules.py) | LLM 없이 처리하는 말 · 계산이 필요한 규칙 |
+| [agent_bench.py](agent_bench.py) | 에이전트 정확도·지연시간·동시 요청 재기 |
 | [build_index.py](build_index.py) | 색인 만들기 |
 | [load_test.py](load_test.py) | 동시 요청 부하 테스트 |
 | [bench_search.py](bench_search.py) | 검색 1회 자원 |
@@ -105,9 +112,10 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 
 - 요청: `{"text": "...", "history": ["최근 본 제목", ...], "use_llm": true}`
 - 응답: `type`(command·search·mixed·unknown), `commands[]`(name, args), `search`(query, inferable, strategy: search·history·llm, then: play·list, slots: series·episode·live·history), `needs_llm`, `reason`, `say`(낭독기 알림 문장), `engine`(rules·llm)
-- 회차: 21회·21화·이십일 회·스물한 번째·첫 회 → 숫자로 바꾸고 검색어를 "○○ 21회"로 정리해요.
+- 회차: 21회·21화·이십일 회·스물한 번째·첫 회 → 숫자로 바꾸고 검색어를 "○○ 21회"로 정리해요. 검색은 I1의 `series_title`과 `episode`를 비교해 그 회차만 내고, 없는 회차면 빈 결과예요.
 - 명령: 재생, 멈춤, 탐색(초·분), 볼륨, 음소거, 해설·자막·전체 화면 켜기/끄기, 속도(1.5배속·빠르게), N번째 결과, 다음·이전 영상, 결과 다시 읽기, 도움말
 - LLM 켜기(`.env`): `LLM_PROVIDER=api`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (OpenAI 호환 `/chat/completions`). 비용이 드니 팀 일정 전에는 켜지 마세요.
+- 에이전트 시험([agent.py](agent.py)): LLM이 검색·시청 기록·재생·조작 도구를 스스로 골라 써요. "십 초 뒤로"나 "저택의 비밀 21회 틀어줘"처럼 뜻이 하나뿐인 말은 LLM 없이 바로 해요. 알아듣는 말과 답은 [`agent_rules.json`](agent_rules.json)에서 고치고, 고친 뒤 `pytest tests/test_agent_rules.py`로 확인해요. 영상을 찾는 말은 검색을 먼저 해서 LLM에 같이 보내요([지연시간](docs/지연시간-개선-1222.md)). 서버를 켠 뒤 `.venv/bin/python agent.py "요가 영상 틀어줘"`, 채점은 `--eval`. 주소·키·모델은 위 `LLM_*` 설정을 같이 쓰고(`LLM_PROVIDER`는 보지 않아요), `LLM_MODEL=다른모델 .venv/bin/python agent.py …`처럼 한 번만 바꿀 수도 있어요. 시청 기록과 플레이어는 가짜예요.
 - 시험: `tests/test_intent.py` (36개)
 
 ## 정확도 재기
@@ -153,7 +161,7 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 
 1. `core/`와 `app.py`의 규격·`router` 부분을 메인 backend로 옮겨요.
 2. 메인 앱에서 `app.include_router(router)`.
-3. 영상 목록은 샘플 JSON 대신 DB(I1 형식)에서 읽어 `set_index(videos)`로 넘겨요. I1 초안(`docs/interfaces/video-metadata.md`, PR #22) 그대로 넘기면 `from_i1()`이 `channel.name`을 꺼내고, `category`를 태그와 함께 찾고, `published`가 아닌 영상을 빼요. 공개 상태가 바뀌면 `build_index.py`를 다시 돌려야 검색에 반영돼요.
+3. 영상 목록은 샘플 JSON 대신 DB(I1 형식)에서 읽어 `set_index(videos)`로 넘겨요. I1 초안(`docs/interfaces/video-metadata.md`, PR #22) 그대로 넘기면 `from_i1()`이 `channel.name`, `series_title`, `episode`를 꺼내고, `category`를 태그와 함께 찾고, `published`가 아닌 영상을 빼요. 공개 상태가 바뀌면 `build_index.py`를 다시 돌려야 검색에 반영돼요.
 4. 화면은 React에서 같은 API를 불러요. Web Speech는 브라우저에서 그대로 써요.
 5. 키워드 검색은 검색 DB(pgvector 등)가 정해지면 DB 쪽으로 옮길 수 있어요. API 규격은 그대로 둬요.
 

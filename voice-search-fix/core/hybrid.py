@@ -17,7 +17,7 @@ from functools import lru_cache
 import psycopg
 
 from .models import Embedder, Reranker
-from .search import SearchHit, tokenize
+from .search import SearchHit, find_episode, tokenize
 
 EMBED_CHARS = 512   # 임베딩에 넣는 글자 수(긴 설명은 자름)
 RRF_K = 60          # RRF 상수(보통 60)
@@ -168,6 +168,10 @@ class HybridSearch:
         """mode: bm25 | vector | hybrid. 단계별 순위와 시간을 info로 돌려준다."""
         t: dict[str, float] = {}
         toks = tokenize(q)
+        exact, skip = find_episode(self.videos, q)
+        if exact is not None:
+            return toks, exact[:k], {"bm25_ms": 0, "vector_ms": 0, "rerank_ms": 0, "mode": "episode", "reranked": False, "min_sim": self.min_sim,
+                                     "dropped": 0, "similarity": {}, "bm25_ranks": {}, "vector_ranks": {}}
         with self._conn() as c:
             t0 = time.perf_counter()
             bm = self._bm25(c, " ".join(toks)) if toks and mode in ("bm25", "hybrid") else []
@@ -184,6 +188,7 @@ class HybridSearch:
             sim_col = "1 - (emb <=> %s::vector)" if qv else "NULL"
             rows = {r[0]: r for r in c.execute(f"SELECT id, video_id, title, channel, doc, {sim_col} FROM vs_videos WHERE id = ANY(%s)",
                                                [qv, order] if qv else [order]).fetchall()} if order else {}
+        order = [i for i in order if rows[i][1] not in skip]
         sims = {i: rows[i][5] for i in order if rows[i][5] is not None}
         dropped = 0
         if self.min_sim and sims:  # 기준선 아래는 "맞는 영상 없음"으로 보고 뺀다 (BM25만 쓸 때는 유사도가 없어 그대로)

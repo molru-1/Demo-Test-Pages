@@ -5,6 +5,7 @@ DB(혜성 I1 형식)에서 읽어 SearchIndex에 넘기면 된다.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import time
 from dataclasses import dataclass
@@ -12,6 +13,8 @@ from pathlib import Path
 
 from kiwipiepy import Kiwi
 from rank_bm25 import BM25Okapi
+
+from .intent import parse
 
 _kiwi = Kiwi()
 
@@ -41,6 +44,30 @@ class SearchHit:
     score: float
 
 
+def find_episode(videos: list[dict], q: str) -> tuple[list[SearchHit] | None, set[str]]:
+    """말에 작품과 회차가 있으면 I1의 series_title·episode로 비교한다. 문장 유사도로는 21회와 22회를 구별하지 못한다.
+
+    (맞는 영상, 뺄 영상 ID). 아는 작품이면 그 회차만(없으면 빈 목록), 모르는 작품이면 None과 다른 작품의 회차 영상들.
+    """
+    s = parse(q).search
+    series, ep = (s.slots.get("series"), s.slots.get("episode")) if s else (None, None)
+    if not series or not ep:
+        return None, set()
+    flat = lambda t: "".join(t.lower().split())  # noqa: E731  '왕의정원' = '왕의 정원'
+    said = flat(series)
+    eps = [(flat(v["series_title"]), v) for v in videos if v.get("series_title") and v.get("episode") is not None]
+    names = {n for n, _ in eps}
+    same = ({said} & names or {n for n in names if n in said or said in n}
+            or set(difflib.get_close_matches(said, names, 1, 0.7)))  # STT 오류: '저택에 비밀'
+    if not same:
+        return None, {v["video_id"] for _, v in eps}
+    found = [v for n, v in eps if n in same]
+    if isinstance(ep, str):  # 마지막·최신
+        ep = max(v["episode"] for v in found)
+    return [SearchHit(i, v["video_id"], v.get("title", ""), v.get("channel", ""), 1.0)
+            for i, v in enumerate((v for v in found if v["episode"] == ep), 1)], set()
+
+
 class SearchIndex:
     def __init__(self, videos: list[dict]):
         self.videos = videos
@@ -57,6 +84,9 @@ class SearchIndex:
 
     def search(self, q: str, k: int = 5) -> tuple[list[str], list[SearchHit]]:
         q_toks = tokenize(q)
+        exact, skip = find_episode(self.videos, q)
+        if exact is not None:
+            return q_toks, exact[:k]
         if not q_toks:
             return q_toks, []
         scores = self.bm25.get_scores(q_toks)
@@ -66,6 +96,8 @@ class SearchIndex:
             if scores[i] <= 0 or len(hits) >= k:  # 겹치는 말이 하나도 없으면 결과로 내지 않는다
                 break
             v = self.videos[i]
+            if v["video_id"] in skip:
+                continue
             hits.append(SearchHit(len(hits) + 1, v["video_id"], v.get("title", ""), v.get("channel", ""), round(float(scores[i]), 4)))
         return q_toks, hits
 
@@ -81,7 +113,7 @@ def from_i1(videos: list[dict]) -> list[dict]:
             out.append(v)
         elif v["status"] == "published":  # status가 없으면 KeyError: 공개 여부를 모르는 영상을 내보내지 않는다
             out.append({"video_id": v["video_id"], "title": v["title"], "channel": v["channel"]["name"],
-                        "description": v["description"],
+                        "description": v["description"], "series_title": v.get("series_title"), "episode": v.get("episode"),
                         "tags": list(dict.fromkeys([*v["tags"], v["category"]]))})  # 장르가 category로 옮겨져서 함께 찾는다
     return out
 

@@ -9,6 +9,8 @@
 
 **12/22 작업 정리:** [작업정리-1222.md](작업정리-1222.md) (I1 형식 맞추기, 동시성 테스트, 자연어 검색 v0)
 
+**측정 결과:** [에이전트 세 방식 비교](voice-search-fix/docs/에이전트-세방식-비교-1222.md) (정확도, 지연시간, 자원, 가격, 모델) · [검색·동시 요청 측정값](측정값-1222.md)
+
 **12/21 작업 정리:** [작업정리-1221.md](작업정리-1221.md) (음성 검색 서버 시제품, 측정, 부하 문제 수정과 보고서)
 
 ### 테스트 페이지
@@ -66,14 +68,15 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 | 파일 | 하는 일 |
 |---|---|
 | stt-test.html | STT 테스트(이 파일 하나로 동작) |
-| voice-search/ | STT + 검색 **파이썬 서버** 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search/README.md) |
+| voice-search-fix/ | **(최신)** STT + 검색 + 음성 에이전트 파이썬 서버 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search-fix/README.md), 보고서는 `docs/` |
+| voice-search/ | 12/21 부하 문제를 고치기 전의 옛 버전. 비교용이고 고치지 않음. `.venv`와 `data/external`은 최신 폴더도 함께 씀 |
 | search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
 | search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
 | sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
 | research.css | 테스트 페이지 공통 스타일 |
 | Demo/ | 와이어프레임 6개 화면(HTML/CSS, v0.2 기준) |
 | docs/ | 참고 자료 |
-| .gitignore | 맥이 만드는 `.DS_Store` 제외 |
+| .gitignore | 맥이 만드는 `.DS_Store`와 `.env` 복사본 제외 |
 
 ## STT 테스트 사용법
 

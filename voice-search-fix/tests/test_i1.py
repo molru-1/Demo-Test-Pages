@@ -6,14 +6,14 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.search import SearchIndex, from_i1, load_videos  # noqa: E402
+from core.search import SearchIndex, find_episode, from_i1, load_videos  # noqa: E402
 
 COOK = {"video_id": "v_8f3k2m", "origin": "upload", "title": "요리 초보도 30분이면 끝나는 저녁 3가지",
         "description": "재료 손질부터 마무리까지", "channel": {"id": 1, "handle": "@집밥연구소", "name": "집밥연구소"},
-        "category": "요리", "tags": ["집밥", "초보"], "status": "published"}
+        "category": "기타", "tags": ["집밥", "초보"], "series_title": None, "episode": None, "status": "published"}
 FILM = {"video_id": "1rP5pkH9Xdo", "origin": "collected", "title": "피아골(1955) 복원본", "description": "2016년도에 복원한 영화입니다.",
         "channel": {"id": 2, "handle": "@koreanfilm", "name": "한국고전영화"},
-        "category": "드라마", "tags": ["이강천", "노경희"], "status": "published"}
+        "category": "드라마", "tags": ["이강천", "노경희"], "series_title": None, "episode": None, "status": "published"}
 
 
 def test_i1_file_is_searchable(tmp_path):
@@ -51,3 +51,27 @@ def test_category_is_searchable_in_db_text():
 
 def test_converting_twice_changes_nothing():
     assert from_i1(from_i1([COOK, FILM])) == from_i1([COOK, FILM])
+
+
+EPISODES = [{**FILM, "video_id": f"{name[0]}{n}", "title": f"{n}번째 밤", "series_title": name, "episode": n}
+            for name, n in [("저택의 비밀", 20), ("저택의 비밀", 21), ("저택의 비밀", 22), ("왕의 정원", 10), ("왕의 정원", 11)]]
+
+
+@pytest.mark.parametrize("q, want", [
+    ("저택의 비밀 21회 찾아 줘", ["저21"]), ("저택의 비밀 이십일 회", ["저21"]), ("저택의 비밀 스물한 번째 이야기", ["저21"]),
+    ("저택에 비밀 21 회", ["저21"]), ("왕의정원 십일회", ["왕11"]), ("드라마 저택의 비밀 22화 틀어줘", ["저22"]),
+    ("저택의 비밀 마지막 회 틀어줘", ["저22"]), ("저택의 비밀 99회 틀어줘", []),
+])
+def test_episode_uses_i1_fields(q, want):
+    """제목에 작품 이름과 회차가 없어도 series_title·episode로 찾고, 없는 회차는 다른 회차로 대신하지 않는다."""
+    assert [h.video_id for h in SearchIndex(from_i1([COOK, FILM, *EPISODES])).search(q)[1]] == want
+
+
+def test_unknown_series_does_not_return_other_series():
+    videos = from_i1([COOK, FILM, *EPISODES])
+    assert find_episode(videos, "대장금 21회 틀어줘") == (None, {v["video_id"] for v in EPISODES})
+
+
+@pytest.mark.parametrize("q", ["영화 한 편 추천해 줘", "저택의 비밀 틀어줘", "21회 틀어줘", "요리 영상", "볼륨 올려"])
+def test_no_episode_no_filter(q):
+    assert find_episode(from_i1(EPISODES), q) == (None, set())

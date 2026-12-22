@@ -88,9 +88,9 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 .venv/bin/python eval.py --preset jina    # 또는 light, env(.env 그대로)
 ```
 
-시험지 `data/eval_questions.sample.json`(질문·정답·종류)로 메모리 BM25, Postgres BM25, 벡터, 하이브리드, 하이브리드+리랭커를 한 번에 비교해요. top1·top3·MRR, 질문 종류별(키워드·회차·뜻·STT 오류) 정확도, 맞는 영상이 없을 때 결과가 비는지, 평균·p95 시간이 나와요. 12/21 결과는 [eval_results.md](eval_results.md)에 있어요.
+시험지 `data/eval_questions.sample.json`(질문·정답·종류)로 메모리 BM25, Postgres BM25, 벡터, 하이브리드, 하이브리드+리랭커를 한 번에 비교해요. top1·top3·MRR, 질문 종류별(키워드·회차·뜻·STT 오류) 정확도, 맞는 영상이 없을 때 결과가 비는지, 평균·p95 시간이 나와요. 12/21 결과는 [eval_results.md](../voice-search-fix/docs/eval_results.md)에 있어요.
 
-**검색 1회 자원:** `bench_search.py --preset light --videos <파일>`은 서버처럼 띄워 둔 상태에서 검색 1회의 응답 시간, 파이썬 CPU, DB CPU, 메모리를 재요. 결과는 [테스트보고서-1221.md](테스트보고서-1221.md)에 있어요.
+**검색 1회 자원:** `bench_search.py --preset light --videos <파일>`은 서버처럼 띄워 둔 상태에서 검색 1회의 응답 시간, 파이썬 CPU, DB CPU, 메모리를 재요. 결과는 [테스트보고서-1221.md](../voice-search-fix/docs/테스트보고서-1221.md)에 있어요.
 
 **결과 없음 기준선:** `SEARCH_MIN_SIM`(0~1)을 넣으면 질문과 영상의 벡터 유사도가 그보다 낮은 결과를 뺍니다. 모델마다 값이 달라서 `eval.py --preset light --sims`로 정답·답 없는 질문의 유사도를 보고 정해요. e5-small은 0.82, jina v4는 0.60(가짜 영상 60개 기준). BM25만 쓸 때는 적용되지 않아요.
 
