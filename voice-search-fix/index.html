@@ -185,11 +185,12 @@ const useAgent = () => document.querySelector('input[name=how]:checked').value =
 async function askAgent(text, how, sttMs) {
   text = text.trim();
   if (!text) return say('말한 문장이 비어 있어요.');
-  say('처리하는 중입니다.');
   const mine = session, t0 = performance.now();
+  const wait = setTimeout(() => say('잠시만요, 확인하고 있어요.'), 300);  // 규칙은 그 전에 끝나므로 LLM을 기다릴 때만 읽힌다
   let res;
   try { res = await api('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, session }) }); }
   catch (e) { return say(`에이전트 실패: ${e.message}`); }
+  finally { clearTimeout(wait); }
   if (mine !== session) return;  // 기다리는 동안 '대화 처음부터'를 눌렀다
   const rt = Math.round(performance.now() - t0);
   showRows('agent', [

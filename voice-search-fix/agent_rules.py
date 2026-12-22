@@ -285,6 +285,23 @@ def _apply(t: Turn, text: str, whole: bool):
     return None
 
 
+_SAY = {r["do"]: r["say"] for r in RULES if r.get("do") in ("play", "history")}
+_JUST_PLAY = _compile("{말} {재생}")
+# 재생 말고 다른 부탁이 섞였을 수 있는 말
+_MORE = re.compile(r"볼륨|음량|음소거|자막|해설|배속|속도|구독|좋아요|댓글|채팅|목록|타이머|뒤에|후에|이따|크게|작게|소리로|빠르게|느리게|천천히|조용히|알려|말해|읽어")
+
+
+def after_play(text: str, tools, calls: list[dict]) -> str | None:
+    """영상 하나 트는 것이 전부인 말이면, LLM이 고른 영상을 튼 뒤 읽어 줄 답. 확실하지 않으면 None이고 LLM이 이어서 한다."""
+    m = _JUST_PLAY.fullmatch(_clean(text))
+    if len(calls) != 1 or calls[0]["function"]["name"] != "play_video" or not m or _MORE.search(m["x"]):
+        return None
+    if any(k.tag == "EC" for k in _kiwi.tokenize(m["x"].replace("말고", ""))) or parse(text).commands:
+        return None  # '틀어서 …', '틀면서 …', '틀었다가 …'
+    start = json.loads(calls[0]["function"]["arguments"]).get("start_seconds")
+    return _SAY["history" if start else "play"].format(**tools.videos[tools.playing])
+
+
 def _clean(text: str) -> str:
     text = re.sub(rf"^(?:{_FILLERS}\s+)+", "", re.sub(r"\s+", " ", text).strip(" .!?~"))
     return re.sub(r"\s좀(?=\s|$)", "", text)

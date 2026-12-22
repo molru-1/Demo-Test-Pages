@@ -20,7 +20,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from agent_rules import quick
+from agent_rules import after_play, quick
 from core.intent import parse
 from core.search import load_videos
 
@@ -215,7 +215,8 @@ class Agent:
             if not m.get("tool_calls"):
                 self.messages.append({"role": "assistant", "content": m.get("content") or ""})
                 return (m.get("content") or "").strip()
-            self._run(m)
+            if self._run(m) and not asked and (done := after_play(text, self.tools, m["tool_calls"])):
+                return self._answer(done)  # 답 문장만 만들려고 LLM을 한 번 더 기다리지 않는다
         return "요청을 끝내지 못했어요. 다시 말해 주세요."
 
     def _answer(self, text: str) -> str:

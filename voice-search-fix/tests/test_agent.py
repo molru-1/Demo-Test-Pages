@@ -122,3 +122,26 @@ def test_looks_up_before_first_llm_call(text, want):
     Agent(tools, llm=lambda messages: seen.append(list(messages)) or {"content": "끝"}).say(text)
     assert [c["function"]["name"] for m in seen[0] for c in m.get("tool_calls", [])] == ([want] if want else [])
     assert len(seen) == 1
+
+
+@pytest.mark.parametrize("text, start, want", [
+    ("아침에 하는 요가 틀어줘", None, "아침 15분 요가 루틴, 재생합니다."),
+    ("봄날의 편지 3회 말고 4회 틀어줘", 0, "아침 15분 요가 루틴, 재생합니다."),
+    ("저번에 보던 거 중에 운동하는 거 틀어줘", 60, "아침 15분 요가 루틴, 보던 곳부터 재생합니다."),
+    # 재생이 전부가 아니거나 확실하지 않으면 LLM이 이어서 한다
+    *[(t, None, "LLM 답") for t in (
+        "요가 틀어줘 볼륨 올려줘", "요가 틀어서 소리 줄여줘", "요가 틀고 이십 분 뒤에 꺼 줘", "요가 틀었다가 십 분 뒤에 꺼줘", "볼륨 올려서 요가 틀어줘",
+        "자막 켠 상태로 요가 틀어줘", "요가 작은 소리로 틀어줘", "요가 틀면서 자막 켜줘", "제목 알려 주고 요가 틀어줘", "요가 찾아줘")],
+])
+def test_plain_play_skips_last_llm_call(text, start, want):
+    replies = iter([call("play_video", {"video_id": "v42"} | ({} if start is None else {"start_seconds": start})), {"content": "LLM 답"}])
+    agent = Agent(Donating("http://unused"), llm=lambda messages: next(replies))
+    assert agent.say(text) == want and agent.messages[-1] == {"role": "assistant", "content": want}
+
+
+def test_play_after_question_goes_on():
+    """되물은 것의 답이면 앞에 부탁한 다른 일이 남아 있을 수 있다."""
+    replies = iter([{"content": "어떤 요가를 틀까요?"}, call("play_video", {"video_id": "v42"}), {"content": "틀고 타이머도 맞췄어요."}])
+    agent = Agent(Donating("http://unused"), llm=lambda messages: next(replies))
+    agent.say("운동하는 거 틀고 이십 분 뒤에 꺼 줘")
+    assert agent.say("아침에 하는 요가 틀어줘") == "틀고 타이머도 맞췄어요."
