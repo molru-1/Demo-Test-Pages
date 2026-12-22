@@ -30,8 +30,14 @@
 <p id="status" role="status" aria-live="polite">준비됨</p>
 <p id="server" class="muted"></p>
 
+<fieldset class="box">
+  <legend>처리 방식</legend>
+  <label><input type="radio" name="how" value="agent" checked> 음성 에이전트 (최신): 규칙 먼저, 규칙에 없는 말만 LLM. LLM을 쓰면 요금이 나와요</label><br>
+  <label><input type="radio" name="how" value="search"> 이전 방식: 명령·검색 판단 후 검색만</label>
+</fieldset>
+
 <fieldset id="search-opts" class="box">
-  <legend>검색 방식 (DB 검색일 때만)</legend>
+  <legend>검색 방식 (이전 방식이고 DB 검색일 때만)</legend>
   <label for="mode-sel">단계</label>
   <select id="mode-sel">
     <option value="vector" selected>벡터만 (HNSW, 기본)</option>
@@ -41,7 +47,7 @@
   <label><input id="rerank" type="checkbox"> 리랭커 사용</label>
 </fieldset>
 
-<h2>1. 말로 찾기</h2>
+<h2>1. 마이크로 말하기</h2>
 <div class="box">
   <fieldset style="border:0;padding:0;margin:0">
     <legend>STT 방식</legend>
@@ -49,21 +55,26 @@
     <label><input type="radio" name="mode" value="server"> 녹음 → 서버 STT(<code>/api/stt</code>)</label>
   </fieldset>
   <div class="row">
-    <button id="mic" class="primary" type="button" aria-pressed="false">말로 찾기</button>
+    <button id="mic" class="primary" type="button" aria-pressed="false">말하기</button>
     <span class="muted">한 번 누르고 말한 뒤, 다시 누르면 끝나요.</span>
   </div>
   <p>인식된 문장: <strong id="heard">-</strong> <span id="interim" class="muted"></span></p>
 </div>
 
-<h2>2. 글자로 찾기</h2>
+<h2>2. 글자로 말하기</h2>
 <form id="text-form" class="row">
-  <label for="q">검색어</label>
-  <input id="q" type="text" placeholder="예: 집밥연구소 김장 영상 틀어줘" autocomplete="off">
-  <button type="submit">검색</button>
+  <label for="q">할 말</label>
+  <input id="q" type="text" placeholder="예: 저택의 비밀 21회 틀어줘" autocomplete="off">
+  <button type="submit">보내기</button>
 </form>
 
-<h2>3. 명령·검색 판단</h2>
-<div class="box" id="intent-box">
+<h2>3. 에이전트가 한 일</h2>
+<div class="box" id="agent-box">
+  <p class="muted">영상 검색은 이 서버의 실제 검색이에요. 재생, 구독, 댓글, 후원, 시청 기록은 가짜라서 실제로 재생하거나 돈을 보내지 않아요.</p>
+  <p>지금 재생 중(가짜): <strong id="playing">없음</strong> <button id="reset" type="button">대화 처음부터</button></p>
+  <dl id="agent" style="margin:8px 0"></dl>
+</div>
+<div class="box" id="intent-box" hidden>
   <p class="muted">말한 문장을 먼저 규칙으로 판단해요(명령/검색/둘 다). 검색이면 무엇을 찾는지 말에서 알 수 있는지(유추 가능), 시청 기록·LLM이 필요한지 보여 줘요. 명령은 나눠서 정리해요.</p>
   <label><input id="intent-on" type="checkbox" checked> 검색 전에 판단하기</label>
   <dl id="intent" style="margin:8px 0"></dl>
@@ -83,7 +94,7 @@
 
 <h2>6. 기록</h2>
 <table aria-label="측정 기록">
-  <thead><tr><th>방식</th><th>문장</th><th>STT ms</th><th>검색 ms(서버/왕복)</th><th>1순위</th></tr></thead>
+  <thead><tr><th>방식</th><th>문장</th><th>STT ms</th><th>처리 ms(서버/왕복)</th><th>1순위 또는 재생 영상</th></tr></thead>
   <tbody id="log"></tbody>
 </table>
 </main>
@@ -108,6 +119,16 @@ async function api(path, opts) {
   return body;
 }
 
+function showResults(hits, info) {
+  const list = $('results'); list.replaceChildren();
+  for (const h of hits) {
+    const li = document.createElement('li');
+    const st = info ? ` · BM25 ${info.bm25_ranks[h.video_id] ?? '-'}위 · 벡터 ${info.vector_ranks[h.video_id] ?? '-'}위` : '';
+    li.textContent = `${h.title} · ${h.channel} (${h.video_id}, 점수 ${h.score}${st})`;
+    list.append(li);
+  }
+}
+
 async function search(q, how, sttMs = '') {
   q = q.trim();
   if (!q) return say('검색어가 비어 있어요.');
@@ -115,13 +136,7 @@ async function search(q, how, sttMs = '') {
   try {
     const res = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(searchBody(q)) });
     const rt = Math.round(performance.now() - t0);
-    const list = $('results'); list.replaceChildren();
-    for (const h of res.results) {
-      const li = document.createElement('li');
-      const st = res.info ? ` · BM25 ${res.info.bm25_ranks[h.video_id] ?? '-'}위 · 벡터 ${res.info.vector_ranks[h.video_id] ?? '-'}위` : '';
-      li.textContent = `${h.title} · ${h.channel} (${h.video_id}, 점수 ${h.score}${st})`;
-      list.append(li);
-    }
+    showResults(res.results, res.info);
     const i = res.info;
     $('meta').textContent = `[${res.backend}${i ? ` · ${i.mode}${i.reranked ? ' + 리랭커' : ''}` : ''}] 검색어 조각: ${res.tokens.join(', ') || '(없음)'} · 서버 ${res.took_ms}ms`
       + (i ? ` (BM25 ${i.bm25_ms} · 벡터 ${i.vector_ms} · 리랭크 ${i.rerank_ms})` : '') + ` · 왕복 ${rt}ms`;
@@ -149,11 +164,58 @@ function showIntent(it) {
     ['LLM 필요', it.needs_llm ? `예 (${it.reason})` + (it.llm_enabled ? '' : ' · LLM 꺼짐') + (it.llm_error ? ` · 오류 ${it.llm_error}` : '') : `아니요 (${it.reason})`],
     ['알림 문장', it.say],
   ];
-  const dl = $('intent'); dl.replaceChildren();
+  showRows('intent', rows);
+}
+
+function showRows(id, rows) {
+  const dl = $(id); dl.replaceChildren();
   for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; dt.style.fontWeight = '600'; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
 }
 
+// ---------- 음성 에이전트 (최신) ----------
+const TOOL_KO = { search_videos: '영상 검색', get_video: '영상 정보 보기', get_history: '시청 기록 보기', play_video: '재생', control_player: '플레이어 조작',
+  get_now_playing: '재생 중인 영상 보기', search_channels: '채널 검색', subscribe: '구독', get_subscriptions: '구독 목록 보기', get_new_videos: '새 영상 보기',
+  like_video: '좋아요', add_to_playlist: '나중에 볼 목록에 넣기', get_playlist: '나중에 볼 목록 보기', read_comments: '댓글 읽기', write_comment: '댓글 쓰기',
+  get_live_streams: '라이브 목록 보기', send_chat: '채팅 보내기', donate: '후원', set_sleep_timer: '꺼짐 타이머', describe_scene: '화면 설명',
+  set_reading_speed: '읽는 속도', open_page: '화면 이동' };
+const newSession = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+let session = newSession();
+const useAgent = () => document.querySelector('input[name=how]:checked').value === 'agent';
+
+async function askAgent(text, how, sttMs) {
+  text = text.trim();
+  if (!text) return say('말한 문장이 비어 있어요.');
+  say('처리하는 중입니다.');
+  const mine = session, t0 = performance.now();
+  let res;
+  try { res = await api('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, session }) }); }
+  catch (e) { return say(`에이전트 실패: ${e.message}`); }
+  if (mine !== session) return;  // 기다리는 동안 '대화 처음부터'를 눌렀다
+  const rt = Math.round(performance.now() - t0);
+  showRows('agent', [
+    ['말', text],
+    ['답', res.answer],
+    ['처리한 곳', res.llm_ms.length ? `LLM ${res.llm_ms.length}번 (${res.llm_ms.join(', ')}ms)` : res.error ? 'LLM (답을 받지 못함)' : '규칙 (LLM 0번)'],
+    ['실행한 일', res.calls.map(([n, a]) => `${TOOL_KO[n] ?? n}${Object.keys(a).length ? ' ' + JSON.stringify(a) : ''}`).join(' → ') || '없음'],
+    ['첫 동작까지', res.first_action_ms === null ? '동작 없음' : `${res.first_action_ms}ms`],
+    ['답까지', `서버 ${res.took_ms}ms · 왕복 ${rt}ms`],
+    ...(res.error ? [['오류', res.error]] : []),
+  ]);
+  $('playing').textContent = res.playing ? res.playing.title : '없음';
+  showResults(res.results ?? []);
+  $('meta').textContent = res.results ? `에이전트가 찾은 영상 ${res.results.length}개` : '이번 말에는 영상 검색을 하지 않았어요.';
+  addLog(`${how} · 에이전트`, text, sttMs, `${res.took_ms} / ${rt}`, res.playing?.video_id ?? '-');
+  say(res.answer);
+}
+
+$('reset').onclick = () => {
+  session = newSession(); $('agent').replaceChildren(); $('results').replaceChildren(); $('meta').textContent = ''; $('playing').textContent = '없음';
+  say('대화를 처음부터 시작합니다.');
+};
+for (const r of document.querySelectorAll('input[name=how]')) r.onchange = () => { $('agent-box').hidden = !useAgent(); $('intent-box').hidden = useAgent(); };
+
 async function handle(text, how, sttMs = '') {
+  if (useAgent()) return askAgent(text, how, sttMs);
   if (!$('intent-on').checked) return search(text, how, sttMs);
   let it;
   try { it = await api('/api/intent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }); }
@@ -170,12 +232,12 @@ async function handle(text, how, sttMs = '') {
 
 $('text-form').onsubmit = e => { e.preventDefault(); handle($('q').value, '글자'); };
 
-// ---------- 말로 찾기 ----------
+// ---------- 말하기 ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recorder = null, stream = null, chunks = [], stopAt = 0;
 const searchBody = q => ({ q, k: 5, mode: $('mode-sel').value, rerank: $('rerank').checked });
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-const setPressed = on => { $('mic').setAttribute('aria-pressed', String(on)); $('mic').textContent = on ? '그만 듣기' : '말로 찾기'; };
+const setPressed = on => { $('mic').setAttribute('aria-pressed', String(on)); $('mic').textContent = on ? '그만 듣기' : '말하기'; };
 
 $('mic').onclick = async () => {
   if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
@@ -205,7 +267,7 @@ function startWebSpeech() {
     if (finalText) handle(finalText, 'Web Speech', sttMs);
   };
   rec.start(); setPressed(true);
-  say('듣고 있습니다. 찾을 영상을 말씀해 주세요.');
+  say('듣고 있습니다. 말씀해 주세요.');
 }
 
 async function startRecording() {
@@ -230,7 +292,7 @@ async function startRecording() {
     } catch (e) { say(`서버 STT 실패: ${e.message}`); }
   };
   recorder.start(); setPressed(true);
-  say('듣고 있습니다. 찾을 영상을 말씀해 주세요.');
+  say('듣고 있습니다. 말씀해 주세요.');
 }
 
 // ---------- 완료 기준 확인 ----------

@@ -16,6 +16,7 @@
 | [에이전트-세방식-비교-쉬운설명-1222.md](docs/에이전트-세방식-비교-쉬운설명-1222.md) | 위 문서에 시험 방법과 말뜻을 더한 처음 보는 사람용 |
 | [LLM전용-규칙혼합-비교-1222.md](docs/LLM전용-규칙혼합-비교-1222.md) | 위 요약의 자세한 측정값 전부 |
 | [지연시간-개선-1222.md](docs/지연시간-개선-1222.md) | 먼저 검색과 게이트웨이 설정 시험 |
+| [원본결과-1222/](docs/원본결과-1222) | 요청 1건을 1줄로 적은 원본: 동시 요청, 대화 시험, 모델 비교 |
 | [에이전트측정-1222.md](docs/에이전트측정-1222.md) | 에이전트 첫 측정(전부 LLM), 동시 요청 |
 | [진행정리-1221.md](docs/진행정리-1221.md) | 12/21까지 한 일, 모델·정확도·남은 일 |
 | [테스트보고서-1221.md](docs/테스트보고서-1221.md) | 정확도·속도·자원·저장 공간·동시 요청 부하(T1~T10) |
@@ -27,7 +28,7 @@
 
 | 코드 | 내용 |
 | --- | --- |
-| [app.py](app.py) | API(`/api/search`·`/api/stt`·`/api/intent`·`/api/health`) |
+| [app.py](app.py) | API(`/api/search`·`/api/stt`·`/api/intent`·`/api/health`), 테스트 화면용 `/api/agent` |
 | [core/hybrid.py](core/hybrid.py) | Postgres 하이브리드 검색, 연결 풀, 색인 상태 |
 | [core/models.py](core/models.py) | 임베딩·리랭커 모델 |
 | [agent.py](agent.py) | 음성 에이전트(규칙 → LLM) |
@@ -142,8 +143,8 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 | `docker-compose.yml`, `.env.example` | 시험용 DB와 설정 예시 | 안 가져감(메인 compose에 합침) |
 | `core/stt.py` | 서버 STT(OpenAI 호환 / faster-whisper), 환경 변수로 선택 | **가져감**(예비 경로) |
 | `app.py` 위쪽 | API 규격(pydantic)과 `router` | **가져감** |
-| `app.py` 아래쪽 | 테스트 화면 제공, 샘플 데이터 읽기 | 안 가져감 |
-| `index.html` | 테스트 화면: Web Speech 또는 녹음 → 서버 → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
+| `app.py` 아래쪽 | 테스트 화면 제공, 샘플 데이터 읽기, 음성 에이전트 연결(`/api/agent`, 재생·구독 등은 가짜) | 안 가져감 |
+| `index.html` | 테스트 화면: Web Speech 또는 녹음 → 음성 에이전트(규칙 → LLM) 또는 이전 방식(판단 → 검색) → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
 | `tests/test_search.py` | 문장 3개 1순위, 겹치는 말 없음, 빈 검색어, STT 꺼짐 | 가져감 |
 
 ## API 규격 (메인과 맞출 부분)

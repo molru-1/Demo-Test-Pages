@@ -36,6 +36,28 @@ def test_empty_query_rejected():
     assert client.post("/api/search", json={"q": ""}).status_code == 422
 
 
+def test_agent_endpoint(monkeypatch):
+    """규칙은 LLM 없이 처리하고, 대화마다 따로 기억하고, LLM이 실패해도 서버가 답한다."""
+    import agent_bench
+
+    def no_llm(self, messages):
+        raise SystemExit("설정 없음")
+    monkeypatch.setattr(agent_bench.LLM, "__call__", no_llm)
+
+    def say(text, session="session-a"):
+        r = client.post("/api/agent", json={"text": text, "session": session})
+        assert r.status_code == 200
+        return r.json()
+    first = say("저택의 비밀 21회 틀어줘")
+    assert first["playing"]["video_id"] == "v4" and first["llm_ms"] == [] and first["first_action_ms"] is not None
+    assert say("십 초 뒤로")["calls"] == [["control_player", {"action": "seek", "value": -10}]]
+    assert say("십 초 뒤로", "session-b")["calls"] == []  # 다른 대화는 재생 중인 영상이 없다
+    assert [h["video_id"] for h in say("모닥불 타는 소리 틀어줘")["results"]][0] == "v27"
+    failed = say("기분이 꿀꿀한데 뭐 없을까")
+    assert "설정 없음" in failed["error"] and failed["answer"] and failed["playing"]["video_id"] == "v27"
+    assert client.post("/api/agent", json={"text": "", "session": "session-a"}).status_code == 422
+
+
 def test_stt_off_by_default(monkeypatch):
     monkeypatch.delenv("STT_ENGINE", raising=False)
     r = client.post("/api/stt", files={"file": ("a.webm", b"x", "audio/webm")})
@@ -52,7 +74,11 @@ def test_postgres_bm25_top1(monkeypatch):
     from core.search import load_videos
     monkeypatch.setenv("EMBED_PROVIDER", "off")
     monkeypatch.setenv("RERANK_PROVIDER", "off")
-    h = HybridSearch(dsn, Embedder(), Reranker())
+    import psycopg
+    with psycopg.connect(dsn, autocommit=True) as c:  # 색인을 새로 만들므로 시제품 서버의 DB와 나눈다
+        c.execute("DROP DATABASE IF EXISTS voice_search_pytest WITH (FORCE)")
+        c.execute("CREATE DATABASE voice_search_pytest")
+    h = HybridSearch(psycopg.conninfo.make_conninfo(dsn, dbname="voice_search_pytest"), Embedder(), Reranker())
     h.build(load_videos(Path(__file__).resolve().parents[1] / "data" / "videos.sample.json"))
     for q, want in [("집밥연구소 김장 영상 틀어줘", "v1"), ("저택의 비밀 21회 찾아 줘", "v4"), ("바다 소리 들려줘", "v3")]:
         assert h.search(q, 5, "bm25", False)[1][0].video_id == want

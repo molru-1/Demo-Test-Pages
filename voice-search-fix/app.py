@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from dotenv import load_dotenv
 
 from fastapi import APIRouter, FastAPI, File, HTTPException, UploadFile
@@ -20,6 +22,8 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+import agent_bench as bench
+from agent import Agent
 from core.search import SearchIndex, from_i1, load_videos, timed_search
 from core.stt import STTUnavailable, engine_name, transcribe
 
@@ -174,6 +178,55 @@ async def stt(file: UploadFile = File(...)):
 app = FastAPI(title="음성 검색 테스트")
 app.include_router(router)
 _index_state = set_index(load_videos(os.getenv("VIDEOS_JSON", HERE / "data" / "videos.sample.json")))
+
+
+class AgentRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=300, description="인식된 문장")
+    session: str = Field(..., min_length=8, max_length=64, description="화면이 만든 대화 번호. 같은 번호면 앞 말을 기억한다")
+
+
+class DemoTools(bench.VirtualTools):
+    """가짜 데이터(재생·구독·후원·시청 기록), 팀원 API 결과물 받으면 교체. 영상 검색만 이 서버의 실제 검색을 쓴다."""
+    hits: list[dict] | None = None
+
+    def do_search_videos(self, query):
+        if _index is None:
+            return {"error": "검색 색인이 아직 없어요"}
+        try:
+            self.hits = [h.model_dump() for h in _search(SearchRequest(q=query)).results]
+        except HTTPException as e:
+            return {"error": e.detail}
+        return {"results": [{k: h[k] for k in ("video_id", "title", "channel")} for h in self.hits]}
+
+
+_agents: dict[str, Agent] = {}
+# shortcut: 테스트 화면 1개용이라 한 번에 한 마디씩 처리한다, 여러 명이 쓰면 대화마다 잠근다
+_agent_lock = threading.Lock()
+
+
+@app.post("/api/agent")
+def agent_say(req: AgentRequest):
+    """최신 구현: 규칙(agent_rules.json) 먼저, 규칙에 없는 말만 LLM. LLM을 쓰면 요금이 나온다."""
+    with _agent_lock:
+        ag = _agents.pop(req.session, None) or Agent(DemoTools(), system=bench.SYSTEM)
+        _agents[req.session] = ag
+        if len(_agents) > 50:  # 오래 안 쓴 대화부터 지운다
+            del _agents[next(iter(_agents))]
+        tools, ag.llm = ag.tools, bench.LLM()
+        tools.hits, tools.first_action, done, error = None, None, len(tools.calls), None
+        t0 = time.perf_counter()
+        try:
+            answer = ag.say(req.text)
+        except (RuntimeError, httpx.HTTPError, SystemExit) as e:  # SystemExit: LLM 설정이 .env에 없음
+            error = f"{type(e).__name__}: {e}"
+            answer = "요청이 몰려 답하지 못했어요. 1분 뒤에 다시 말해 주세요." if "HTTP 429" in error else "AI가 답하지 못했어요. 다시 말해 주세요."
+        finally:
+            ag.llm.client.close()
+        ms = lambda t: round(t * 1000, 2)
+        return {"answer": answer, "error": error, "took_ms": ms(time.perf_counter() - t0),
+                "first_action_ms": ms(tools.first_action - t0) if tools.first_action else None,
+                "llm_ms": [ms(t) for t in ag.llm.times], "calls": tools.calls[done:], "results": tools.hits,
+                "playing": tools.playing and {"video_id": tools.playing, "title": tools.videos[tools.playing]["title"]}}
 
 
 @app.get("/", include_in_schema=False)
