@@ -17,6 +17,7 @@
 | [문제보고서-1221.md](docs/문제보고서-1221.md) | 부하 테스트에서 찾은 문제 8개(P1~P8) |
 | [해결방안-1221.md](docs/해결방안-1221.md) | 문제별 해결 방법·순서·확인 기준 |
 | [적용결과-1221.md](docs/적용결과-1221.md) | 해결 방안 적용 전후 비교 |
+| [동시성테스트-1222.md](docs/동시성테스트-1222.md) | 동시 검색 결과가 섞이지 않는지, 256명까지 속도, 동시 처리 수 고르기 |
 | [eval_results.md](docs/eval_results.md) | 정확도 측정 기록 |
 
 | 코드 | 내용 |
@@ -152,7 +153,7 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 
 1. `core/`와 `app.py`의 규격·`router` 부분을 메인 backend로 옮겨요.
 2. 메인 앱에서 `app.include_router(router)`.
-3. 영상 목록은 샘플 JSON 대신 DB(I1 형식)에서 읽어 `set_index(videos)`로 넘겨요. 필드 이름(`video_id`, `title`, `channel`, `description`, `tags`)은 I1에 맞춰 바꿔요.
+3. 영상 목록은 샘플 JSON 대신 DB(I1 형식)에서 읽어 `set_index(videos)`로 넘겨요. I1 초안(`docs/interfaces/video-metadata.md`, PR #22) 그대로 넘기면 `from_i1()`이 `channel.name`을 꺼내고, `category`를 태그와 함께 찾고, `published`가 아닌 영상을 빼요. 공개 상태가 바뀌면 `build_index.py`를 다시 돌려야 검색에 반영돼요.
 4. 화면은 React에서 같은 API를 불러요. Web Speech는 브라우저에서 그대로 써요.
 5. 키워드 검색은 검색 DB(pgvector 등)가 정해지면 DB 쪽으로 옮길 수 있어요. API 규격은 그대로 둬요.
 

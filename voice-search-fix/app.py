@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from core.search import SearchIndex, load_videos, timed_search
+from core.search import SearchIndex, from_i1, load_videos, timed_search
 from core.stt import STTUnavailable, engine_name, transcribe
 
 HERE = Path(__file__).parent
@@ -79,6 +79,7 @@ _index = None  # SearchIndex(메모리 BM25) 또는 HybridSearch(Postgres)
 def set_index(videos: list[dict]) -> str:
     """DATABASE_URL이 있으면 Postgres 하이브리드, 없으면 메모리 BM25."""
     global _index
+    videos = from_i1(videos)  # 메인에서 DB 목록을 바로 넘겨도 공개 전 영상이 섞이지 않게
     dsn = os.getenv("DATABASE_URL", "").strip()
     if not dsn:
         _index = SearchIndex(videos)

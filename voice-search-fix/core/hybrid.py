@@ -101,6 +101,8 @@ class HybridSearch:
 
     def build(self, videos: list[dict]) -> str:
         """영상 목록이나 임베딩 모델이 바뀌었을 때만 다시 색인한다(API 임베딩 비용을 아끼려고)."""
+        if not videos:
+            raise ValueError("색인할 공개 영상이 없어요")
         self.videos = videos
         sig = self.signature(videos)
         with self._conn() as c:

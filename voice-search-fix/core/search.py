@@ -53,7 +53,7 @@ class SearchIndex:
                     value = " ".join(value)
                 toks += tokenize(value) * w
             docs.append(toks or ["_"])
-        self.bm25 = BM25Okapi(docs)
+        self.bm25 = BM25Okapi(docs or [["_"]])  # 공개된 영상이 아직 없어도 서버는 켜진다
 
     def search(self, q: str, k: int = 5) -> tuple[list[str], list[SearchHit]]:
         q_toks = tokenize(q)
@@ -70,13 +70,29 @@ class SearchIndex:
         return q_toks, hits
 
 
+def from_i1(videos: list[dict]) -> list[dict]:
+    """I1 형식(channel이 {id, handle, name})을 검색용 필드로 바꾼다. published가 아닌 영상은 뺀다(I1 규칙 1).
+
+    channel이 글자인 항목은 이미 검색용 형식(샘플·시험 데이터)이라 그대로 둔다.
+    """
+    out = []
+    for v in videos:
+        if not isinstance(v.get("channel"), dict):
+            out.append(v)
+        elif v["status"] == "published":  # status가 없으면 KeyError: 공개 여부를 모르는 영상을 내보내지 않는다
+            out.append({"video_id": v["video_id"], "title": v["title"], "channel": v["channel"]["name"],
+                        "description": v["description"],
+                        "tags": list(dict.fromkeys([*v["tags"], v["category"]]))})  # 장르가 category로 옮겨져서 함께 찾는다
+    return out
+
+
 def load_videos(path: str | Path) -> list[dict]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     videos = data["videos"] if isinstance(data, dict) else data
     for v in videos:
         if "video_id" not in v:
             raise ValueError(f"video_id가 없는 항목이 있어요: {v}")
-    return videos
+    return from_i1(videos)
 
 
 def timed_search(index: SearchIndex, q: str, k: int):
