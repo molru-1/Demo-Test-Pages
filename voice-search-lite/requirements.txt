@@ -1,0 +1,11 @@
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+kiwipiepy==0.26.0
+rank-bm25==0.2.2
+httpx==0.29.0
+pytest==9.2.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+python-dotenv==1.2.4
+# 로컬 모델: requirements-local.txt
