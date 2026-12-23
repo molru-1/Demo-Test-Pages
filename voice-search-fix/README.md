@@ -33,6 +33,7 @@
 | [core/models.py](core/models.py) | 임베딩·리랭커 모델 |
 | [agent.py](agent.py) | 음성 에이전트(규칙 → LLM) |
 | [agent_rules.json](agent_rules.json) · [agent_rules.py](agent_rules.py) | LLM 없이 처리하는 말 · 계산이 필요한 규칙 |
+| [core/command_rules.json](core/command_rules.json) · [core/intent.py](core/intent.py) | 볼륨·자막·배속·이동 같은 조작 명령으로 알아듣는 말 · 숫자 계산과 문장 나누기 |
 | [agent_bench.py](agent_bench.py) | 에이전트 정확도·지연시간·동시 요청 재기 |
 | [build_index.py](build_index.py) | 색인 만들기 |
 | [load_test.py](load_test.py) | 동시 요청 부하 테스트 |
@@ -99,7 +100,7 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 
 ## 명령·검색 판단 (`POST /api/intent`)
 
-말한 문장을 검색 전에 먼저 판단해요([core/intent.py](core/intent.py)). **규칙이 먼저**(0.2ms 안팎, 무료)이고, 규칙으로 안 될 때만 LLM([core/llm.py](core/llm.py), 기본 꺼짐)을 불러요.
+말한 문장을 검색 전에 먼저 판단해요([core/intent.py](core/intent.py)). 조작 명령으로 알아듣는 말은 [`core/command_rules.json`](core/command_rules.json)에서 고치고, 고친 뒤 `pytest tests/test_intent.py`로 확인해요. **규칙이 먼저**(0.2ms 안팎, 무료)이고, 규칙으로 안 될 때만 LLM([core/llm.py](core/llm.py), 기본 꺼짐)을 불러요.
 
 | 말 | 판단 | 결과 |
 |---|---|---|

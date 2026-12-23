@@ -9,8 +9,10 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 from kiwipiepy import Kiwi
 
@@ -85,104 +87,34 @@ _PLAY_VERB = r"(?:틀어\s?(?:줘|주세요|봐)?|재생\s?(?:해\s?(?:줘|주�
 _FIND_VERB = r"(?:찾아\s?(?:줘|주세요|봐)?|검색\s?(?:해\s?(?:줘|주세요)?)?|뭐\s?있어|있어\??|알려\s?(?:줘|주세요))"
 _TAIL = r"(?:줘|주세요|해\s?줘|해|요|봐)?"
 
-_CMD_RULES: list[tuple[str, str, callable]] = []
 
-
-def _rule(pattern: str):
-    def deco(fn):
-        _CMD_RULES.append((pattern, fn.__name__, fn))
-        return fn
-    return deco
-
-
-@_rule(rf"^(?:(?P<mm>{_NUM_WORD})\s?분\s?)?(?P<n>{_NUM_WORD})\s?(?P<u>초|분)\s?(?:만\s?)?(?:더\s?)?(?P<d>앞으로|뒤로|전으로|후로|건너뛰|넘겨|되감)")
-def seek(m):
+# ---------- 명령 규칙: 알아듣는 말은 command_rules.json에 있고, 여기는 숫자 계산이 필요한 것만 있다 ----------
+def do_seek(m) -> dict:
     n = to_int(m["n"]) or 10
     sec = n * (60 if m["u"] == "분" else 1) + (to_int(m["mm"]) or 0 if m["mm"] else 0) * 60
-    return Command("seek", {"seconds": -sec if m["d"] in ("뒤로", "전으로", "되감") else sec})
+    return {"seconds": -sec if m["d"] in ("뒤로", "전으로", "되감") else sec}
 
 
-@_rule(r"^(?:빨리\s?감기|앞으로\s?(?:넘겨|감아))")
-def seek_fwd(m):
-    return Command("seek", {"seconds": 10})
-
-
-@_rule(r"^(?:되감기|뒤로\s?(?:감아|돌려))")
-def seek_back(m):
-    return Command("seek", {"seconds": -10})
-
-
-@_rule(r"^(?:볼륨|소리|음량)\s?(?:을|를)?\s?(?:좀|더|조금)?\s?(?:크게|키워|올려|높여|업)")
-def volume_up(m):
-    return Command("volume", {"step": 1})
-
-
-@_rule(r"^(?:볼륨|소리|음량)\s?(?:을|를)?\s?(?:좀|더|조금)?\s?(?:작게|줄여|내려|낮춰|다운)")
-def volume_down(m):
-    return Command("volume", {"step": -1})
-
-
-@_rule(r"^(?:음소거(?!\s?(?:해제|풀어|꺼))|소리\s?(?:꺼|끄|없애)|조용히)")
-def mute(m):
-    return Command("mute", {"on": True})
-
-
-@_rule(r"^(?:음소거\s?(?:해제|풀어|꺼)|소리\s?(?:켜|다시))")
-def unmute(m):
-    return Command("mute", {"on": False})
-
-
-@_rule(r"^(?:화면\s?)?(?P<t>해설|자막|전체\s?화면)\s?(?:을|를)?\s?(?P<v>켜|켜줘|켜 줘|틀어|보여|해|꺼|끄|없애|나가|닫아)")
-def toggle(m):
-    target = {"해설": "description", "자막": "subtitle"}.get(m["t"].replace(" ", ""), "fullscreen")
-    return Command(target, {"on": m["v"] not in ("꺼", "끄", "없애", "나가", "닫아")})
-
-
-@_rule(rf"^(?:재생\s?속도\s?)?(?P<x>\d(?:\.\d+)?|{_NUM_WORD})(?:\s?(?:점|쩜)\s?(?P<y>[일이삼사오육칠팔구]+|\d+))?\s?(?:배속|배(?=\s|$|로))(?:으로|로)?")
-def speed(m):
+def do_speed(m) -> dict:
     x = float(m["x"]) if re.fullmatch(r"[\d.]+", m["x"]) else to_int(m["x"]) or 1
     y = "".join(str(_SINO.get(c, c)) for c in m["y"] or "")  # '일 점 이오' = 1.25
-    return Command("speed", {"rate": float(f"{x:g}.{y}") if y else float(x)})
+    return {"rate": float(f"{x:g}.{y}") if y else float(x)}
 
 
-@_rule(r"^(?:더\s?)?(?P<d>빠르게|느리게)")
-def speed_step(m):
-    return Command("speed", {"step": 0.25 if m["d"] == "빠르게" else -0.25})
+def do_select(m) -> dict:
+    return {"index": to_int(m["n"]) or 1, "play": bool(m["v"]) and not m["v"].startswith(("선택", "골라", "읽어"))}
 
 
-@_rule(rf"^(?P<n>{_NUM_WORD})\s?번째\s?(?:거|것|꺼|영상|결과)?\s?(?P<v>{_PLAY_VERB}|선택|골라|읽어)?")
-def select(m):
-    return Command("select", {"index": to_int(m["n"]) or 1, "play": bool(m["v"]) and not m["v"].startswith(("선택", "골라", "읽어"))})
+def _compile(pattern: str) -> re.Pattern:
+    pattern = pattern.replace(" ", r"\s?")
+    for slot, words in (("{수}", _NUM_WORD), ("{재생}", _PLAY_VERB), ("{끝말}", _TAIL)):
+        pattern = pattern.replace(slot, words)
+    return re.compile(pattern)
 
 
-@_rule(r"^(?:다음\s?(?:영상|거|화|회|편)|다음으로)")
-def next_video(m):
-    return Command("next", {})
-
-
-@_rule(r"^(?:이전\s?(?:영상|거)|전\s?영상)")
-def prev_video(m):
-    return Command("prev", {})
-
-
-@_rule(r"^(?:결과\s?(?:다시\s?)?읽어|다시\s?읽어)")
-def read_results(m):
-    return Command("read_results", {})
-
-
-@_rule(r"^(?:도움말|뭐\s?할\s?수\s?있어|명령어?\s?(?:알려|뭐))")
-def help_(m):
-    return Command("help", {})
-
-
-@_rule(rf"^(?:다시\s?)?(?:재생|틀어|계속|플레이){_TAIL}$")
-def play(m):
-    return Command("play", {})
-
-
-@_rule(rf"^(?:잠깐\s?|일시\s?)?(?:멈춰|정지|멈춤|스톱|그만|일시정지){_TAIL}$")
-def pause(m):
-    return Command("pause", {})
+_DATA = json.loads((Path(__file__).parent / "command_rules.json").read_text(encoding="utf-8"))
+COMMAND_RULES = [r | {"re": _compile(r["match"])} for r in _DATA["rules"]]
+_VERBS = _DATA["verbs"]
 
 
 # ---------- 문장 나누기 ----------
@@ -206,10 +138,7 @@ def _split(text: str) -> list[str]:
 
 def _verb_base(clause: str) -> str:
     """'올리고' → '올려' 처럼 이어지는 꼴을 명령 꼴로 바꿔 규칙에 맞춘다."""
-    return re.sub(r"(올리|높이|키우|내리|줄이|낮추|멈추|켜|끄|틀|넘기|돌리|감|가)고(서)?$",
-                  lambda m: {"올리": "올려", "높이": "높여", "키우": "키워", "내리": "내려", "줄이": "줄여", "낮추": "낮춰",
-                             "멈추": "멈춰", "켜": "켜", "끄": "꺼", "틀": "틀어", "넘기": "넘겨", "돌리": "돌려", "감": "감아", "가": "가"}[m[1]],
-                  clause.strip())
+    return re.sub(rf"({'|'.join(_VERBS)})고(서)?$", lambda m: _VERBS[m[1]], clause.strip())
 
 
 _END = re.compile(rf"^(?:(?:가|가\s?줘|돌려|넘겨)?\s?{_TAIL}|{_PLAY_VERB}|{_FIND_VERB})(?=\s|$)")
@@ -220,10 +149,11 @@ def _match_commands(clause: str) -> list[Command] | None:
     c = re.sub(rf"^{_FILLERS}\s+", "", _verb_base(clause))
     out: list[Command] = []
     while c:
-        for pattern, _, fn in _CMD_RULES:
-            m = re.search(pattern, c)
+        for rule in COMMAND_RULES:
+            m = rule["re"].search(c)
             if m:
-                out.append(fn(m))
+                args = globals()["do_" + rule["do"]](m) if "do" in rule else dict(rule.get("args", {}))
+                out.append(Command(rule["command"], args))
                 c = c[m.end():].strip()
                 e = _END.match(c)
                 if e:

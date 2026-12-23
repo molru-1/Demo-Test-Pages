@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.intent import parse, to_int  # noqa: E402
+from core.intent import COMMAND_RULES, _verb_base, parse, to_int  # noqa: E402
 
 
 def cmds(text):
@@ -110,3 +110,11 @@ def test_llm_fallback_parses_json(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: R())
     it = llm.classify("그 뭐냐 저번에 보던 거", ["닥터 하늘 2회", "바다의 소리"])
     assert it.engine == "llm" and it.search.query == "닥터 하늘 2회" and it.search.then == "play"
+
+
+@pytest.mark.parametrize("rule, text", [(r, e) for r in COMMAND_RULES for e in r["examples"]])
+def test_examples_in_json(rule, text):
+    """command_rules.json의 예문이 위에 있는 다른 규칙에 먼저 걸리지 않고 제 규칙으로 처리된다."""
+    assert next(r for r in COMMAND_RULES if r["re"].search(_verb_base(text))) is rule
+    [(name, args)] = cmds(text)
+    assert name == rule["command"] and ("do" in rule or args == rule.get("args", {}))
