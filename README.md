@@ -7,6 +7,8 @@
 
 ## 바로가기
 
+**12/23 작업 정리:** [작업정리-1223.md](작업정리-1223.md) (가벼운 검색 서버, 음성 인식 샘플, 명령 규칙 JSON)
+
 **12/22 작업 정리:** [작업정리-1222.md](작업정리-1222.md) (I1 형식 맞추기, 동시성 테스트, 자연어 검색 v0)
 
 **측정 결과:** [에이전트 세 방식 비교](voice-search-fix/docs/에이전트-세방식-비교-1222.md) (정확도, 지연시간, 자원, 가격, 모델) · [검색·동시 요청 측정값](측정값-1222.md)
@@ -17,6 +19,7 @@
 | 페이지 | 하는 일 |
 |---|---|
 | [STT 테스트](https://molru-1.github.io/Demo-Test-Pages/stt-test.html) | Web Speech(서버·기기 안)·브라우저 Whisper·서버 STT의 정확도(CER)·지연·RTF 비교 |
+| [가벼운 음성 인식 샘플](https://molru-1.github.io/Demo-Test-Pages/stt-lite/) | Web Speech를 더 정확하게 켜는 방법과 브라우저 기본 방식 비교. [정리 문서](stt-lite/README.md) |
 | [검색 알고리즘 테스트](https://molru-1.github.io/Demo-Test-Pages/search-test.html) | BM25·벡터·하이브리드(RRF)·리랭커의 Hit@k·MRR·지연 비교 |
 | [RAG 테스트](https://molru-1.github.io/Demo-Test-Pages/rag-test.html) | 키·Base URL·모델을 골라 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
 | [접근성 테스트](https://molru-1.github.io/Demo-Test-Pages/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
@@ -48,6 +51,7 @@
 
 ## 찾은 문제와 해결
 - 인식을 잘 못함 → 볼륨 증폭 기능과 간단한 잡음 제거 기능을 넣는다.
+  - 12/23에 재 보니 증폭(마이크 자동 음량)은 도움이 됐고, 잡음 제거는 켜면 더 틀려서 뺐어요. [정리 문서](stt-lite/README.md)
 
 ## 내 컴퓨터에서 실행
 
@@ -73,6 +77,7 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 | search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
 | search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
 | sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
+| stt-lite/ | 가벼운 음성 인식 샘플, 측정 정리, 구성도 |
 | research.css | 테스트 페이지 공통 스타일 |
 | Demo/ | 와이어프레임 6개 화면(HTML/CSS, v0.2 기준) |
 | docs/ | 참고 자료 |

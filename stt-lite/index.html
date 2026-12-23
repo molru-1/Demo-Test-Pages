@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!--
+  가벼운 음성 인식 샘플 (준우, 조사용)
+  실행: 레포 폴더에서  python3 -m http.server 8000  → http://localhost:8000/stt-lite/
+  이렇게 만든 이유와 측정값: 같은 폴더의 README.md
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가벼운 음성 인식 샘플</title>
+<link rel="stylesheet" href="../research.css">
+<style>
+  .big { font-size: 1.6rem; font-weight: 700; margin: 4px 0; min-height: 1.6em; }
+  #status { position: sticky; top: 0; min-height: 1.6em; background: #fff; } /* 아래쪽 버튼을 눌러도 결과가 보이게 */
+  .rec { font-size: 1.2rem; padding: 12px 24px; }
+  .rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+  video { display: block; max-width: 100%; max-height: 240px; margin-top: 8px; }
+  video[hidden] { display: none; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header>
+  <h1>가벼운 음성 인식 샘플</h1>
+  <p class="hint">마이크의 자동 음량만 켜고, 브라우저 음성 인식(Web Speech) 두 개를 같이 돌리고, 듣는 동안 영상 소리를 줄여요. 소리를 직접 계산하는 코드는 없어요. 이유와 측정값은 같은 폴더의 README.md에, 그림은 <a href="STT-최적화-구성도.html">구성도</a>에 있어요.</p>
+</header>
+
+<main id="main">
+<p id="status" role="status"></p>
+
+<section aria-labelledby="h-talk">
+  <h2 id="h-talk">1. 말해 보기</h2>
+  <button id="talk" class="primary rec" aria-pressed="false">말하기</button>
+  <p id="heard" class="big"></p>
+  <p id="how" class="hint"></p>
+  <label>영상을 틀어 놓고 시험하기(선택) <input id="file" type="file" accept="video/*,audio/*"></label>
+  <video id="player" controls loop hidden></video>
+</section>
+
+<section aria-labelledby="h-compare">
+  <h2 id="h-compare">2. 내 목소리로 비교하기</h2>
+  <p class="hint">문장마다 두 번 읽어요. 한 번은 이 샘플 방식, 한 번은 브라우저 기본 방식으로 들어요. 순서는 문장마다 바뀌어요.</p>
+  <p id="sentence" class="big"></p>
+  <button id="read" class="primary rec" aria-pressed="false">읽기</button>
+  <table>
+    <caption>글자 오류율: 정답과 다른 글자 수 ÷ 정답 글자 수. 띄어쓰기와 문장부호는 빼고 세요.</caption>
+    <thead><tr><th scope="col">방식</th><th scope="col">읽은 횟수</th><th scope="col">정확히 맞은 횟수</th><th scope="col">글자 오류율</th></tr></thead>
+    <tbody id="score"></tbody>
+  </table>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// 증폭은 브라우저 내장 자동 음량에 맡긴다. 잡음 제거는 켜면 더 틀려서 끈다. 에코 제거 대신 듣는 동안 영상 소리를 줄인다.
+const MIC = { audio: { autoGainControl: true, noiseSuppression: false, echoCancellation: false } };
+
+// 문장이 끝나는 말. 이어 듣기는 이걸로 끝나면 0.7초, 아니면 1.5초 동안 새 글자가 없을 때 끝낸다.
+const END = /(줘|주세요|돼요?|있어|없어|뭐야|나요|까요?|재생|멈춰|그만|도움말|앞으로|뒤로|켜기|끄기)$/;
+
+// 후보 3개 가운데 명령과 딱 맞는 것이 있으면 1순위 대신 쓴다. 없으면 1순위를 그대로 둔다.
+const COMMAND = /^(재생|멈춰|도움말|볼륨 ?(올려|내려) ?줘|\d+ ?초 ?(앞|뒤)으?로|((화면|음성|영상) ?)?(해설|자막) ?(켜 ?줘|꺼 ?줘|켜기|끄기|틀어 ?줘|보여 ?줘|숨겨 ?줘|그만))$/;
+const MISHEARD = [[/거죠$/, '꺼 줘'], [/^차 ?막혀 ?줘$/, '자막 켜 줘'], [/해솔/, '해설'], [/^식초 ?(?=앞|뒤)/, '10초 ']];
+const pick = alts => alts.map(a => MISHEARD.reduce((s, [from, to]) => s.replace(from, to), a.trim())).find(s => COMMAND.test(s)) ?? alts[0].trim();
+
+// 재생 중인 영상 소리를 1/5로 줄이고, 되돌리는 함수를 돌려준다. iOS는 소리 크기를 못 바꿔서 잠깐 멈춘다.
+function quietMedia() {
+  const undo = [...document.querySelectorAll('video, audio')].filter(m => !m.paused).map(m => {
+    const v = m.volume; m.volume = v / 5;
+    if (v && m.volume === v) { m.pause(); return () => m.play(); }
+    return () => { m.volume = v; };
+  });
+  return () => undo.forEach(f => f());
+}
+
+// 인식기 하나를 돌린다. continuous=false는 말이 멎으면 브라우저가 끝내고, true는 새 글자가 없을 때 여기서 끝낸다.
+function recognize(track, continuous, onText = () => {}) {
+  const rec = new SR(); let wait, limit, alts, text = '', error = '';
+  Object.assign(rec, { lang: 'ko-KR', interimResults: true, maxAlternatives: 3, continuous });
+  const done = new Promise(resolve => {
+    rec.onend = () => { clearTimeout(wait); clearTimeout(limit); resolve({ text: alts ? pick(alts) : text, error }); }; // 확정 결과가 안 오면 마지막 중간 글자를 쓴다
+  });
+  rec.onerror = e => { error = e.error; };
+  rec.onresult = e => {
+    const results = [...e.results], now = results.map(r => r[0].transcript).join('').trim();
+    alts = results.length === 1 && results[0].isFinal ? [...results[0]].map(a => a.transcript) : null;
+    if (now.replaceAll(' ', '') === text.replaceAll(' ', '')) return;
+    text = now; onText(text);
+    if (continuous) { clearTimeout(wait); wait = setTimeout(() => rec.stop(), END.test(text) ? 700 : 1500); }
+  };
+  track ? rec.start(track) : rec.start();
+  // 주변 말소리 때문에 글자가 계속 늘어도 15초면 끝낸다. iOS 27은 끝났다는 신호가 안 올 때가 있어 2초 더 기다리고 직접 끝낸다(WebKit 버그 321436).
+  limit = setTimeout(() => { rec.stop(); setTimeout(rec.onend, 2000); }, 15000);
+  return { done, heard: () => text, stop: () => rec.stop(), abort: () => rec.abort() };
+}
+
+const PLAIN = '브라우저 기본 방식(마이크 설정을 바꾸지 않음)';
+
+// 한 번 듣는다. done은 { text, error, how }로 끝난다. tuned=false는 비교용 브라우저 기본 방식.
+function listen({ tuned = true, onText } = {}) {
+  let running = [], stream, stopped = false;
+  const hear = async () => {
+    try { running = [recognize(tuned ? {} : null, false, onText)]; } // 트랙을 못 받는 브라우저(Safari, 안드로이드)는 {}를 무시하고 기본 마이크로 바로 듣는다
+    catch (e) { if (!(e instanceof TypeError)) throw e; }
+    if (running[0]) return { ...await running[0].done, how: PLAIN };
+
+    stream = await navigator.mediaDevices.getUserMedia(MIC);
+    if (stopped) return { text: '', error: 'aborted' };
+    const track = stream.getAudioTracks()[0], how = track.getSettings().autoGainControl ? '자동 음량을 켠 마이크 + 인식기 2개' : '인식기 2개(이 마이크는 자동 음량을 못 켬)';
+    const [one, long] = running = [recognize(track, false), recognize(track, true, onText)];
+    // 한 문장 인식이 먼저 끝난다. 문장이 끝난 말이면 바로 쓰고, 말하다 멈춘 것이면 이어 듣기를 기다린다.
+    const first = one.done.then(r => END.test(r.text) || (r.text && !long.heard()) ? r : long.done);
+    let r = await Promise.race([first, long.done]);
+    if (!r.text) r = await one.done;
+    one.abort(); long.abort();
+    return { ...r, how };
+  };
+  const restore = tuned ? quietMedia() : () => {};
+  const done = hear().catch(e => ({ text: '', error: e.name })).finally(() => { stream?.getTracks().forEach(t => t.stop()); restore(); });
+  return { done, stop: () => { stopped = true; running.forEach(r => r.stop()); } };
+}
+
+// ---------- 화면 ----------
+const MESSAGE = {
+  'no-speech': '말소리를 듣지 못했어요. 마이크에 가까이 대고 다시 말해 주세요.',
+  'not-allowed': '마이크 권한이 꺼져 있어요. 주소창 왼쪽 아이콘에서 마이크를 허용해 주세요.',
+  'audio-capture': '마이크를 찾지 못했어요.', aborted: '듣기를 취소했어요.', network: '인식 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.',
+};
+Object.assign(MESSAGE, { NotAllowedError: MESSAGE['not-allowed'], NotFoundError: MESSAGE['audio-capture'] });
+
+let current;
+async function talk(button, tuned) {
+  if (current) { current.stop(); return; }
+  $('status').textContent = $('heard').textContent = ''; button.setAttribute('aria-pressed', 'true');
+  current = listen({ tuned, onText: t => { $('heard').textContent = t; } });
+  const r = await current.done;
+  current = null; button.setAttribute('aria-pressed', 'false');
+  $('heard').textContent = r.text; $('how').textContent = r.how ?? '';
+  $('status').textContent = r.text ? `알아들은 말: ${r.text}` : MESSAGE[r.error] ?? (r.error ? `오류: ${r.error}` : MESSAGE['no-speech']);
+  return r;
+}
+$('talk').onclick = () => talk($('talk'), true);
+$('file').onchange = e => { const f = e.target.files[0]; if (f) { $('player').src = URL.createObjectURL(f); $('player').hidden = false; $('player').play(); } };
+
+// 글자 오류율은 ../stt-test.html과 같은 방식
+const norm = s => (s || '').normalize('NFC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+function lev(a, b) {
+  a = [...a]; b = [...b];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const cer = (ref, hyp) => lev(norm(ref), norm(hyp)) / norm(ref).length;
+
+const SENTENCES = ['재생', '멈춰', '10초 앞으로', '볼륨 올려 줘', '해설 켜 줘', '자막 꺼 줘', '저번에 봤던 거 틀어 줘', '요리 영상 찾아 줘', '김치찌개 만드는 법 알려 줘', '불 났을 때 대피하는 방법 찾아 줘', '지금 라이브 뭐 있어', '이 영상 제목이 뭐야'];
+const TURNS = SENTENCES.flatMap((s, i) => i % 2 ? [[s, false], [s, true]] : [[s, true], [s, false]]);
+const NAME = { true: '이 샘플', false: '브라우저 기본' }, log = { true: [], false: [] };
+let turn = 0;
+function draw() {
+  $('sentence').textContent = turn < TURNS.length ? `“${TURNS[turn][0]}”` : '다 읽었어요.';
+  $('read').textContent = turn < TURNS.length ? `읽기 (${turn + 1}/${TURNS.length}, ${NAME[TURNS[turn][1]]} 방식)` : '끝';
+  $('read').disabled = turn >= TURNS.length;
+  $('score').innerHTML = [true, false].map(k => { const v = log[k]; return `<tr><th scope="row">${NAME[k]}</th><td class="num">${v.length}</td><td class="num">${v.filter(x => !x).length}</td><td class="num">${v.length ? (100 * v.reduce((a, b) => a + b) / v.length).toFixed(1) + '%' : '-'}</td></tr>`; }).join('');
+}
+$('read').onclick = async () => {
+  const [sentence, tuned] = TURNS[turn], r = await talk($('read'), tuned);
+  if (!r || (r.error && r.error !== 'no-speech')) return; // 권한·연결 오류는 기록하지 않는다
+  log[tuned].push(cer(sentence, r.text)); turn++; draw();
+};
+draw();
+const block = why => { $('talk').disabled = $('read').disabled = true; $('status').textContent = `${why} Chrome, Edge 또는 Safari에서 열어 주세요.`; };
+if (!SR) block('이 브라우저는 음성 인식을 지원하지 않아요.');
+// Firefox 162는 한국어 서버 인식이 없고, start()가 오류 없이 바로 끝난다. 그래서 미리 물어본다.
+SR?.available?.({ langs: ['ko-KR'], processLocally: false }).then(s => { if (s === 'unavailable') block('이 브라우저는 한국어 서버 인식을 지원하지 않아요.'); });
+
+// 자체 점검
+console.assert(END.test('자막 꺼 줘') && END.test('10초 앞으로') && !END.test('요리 영상') && !END.test('강아지'), '문장 끝말');
+console.assert(pick([' 식초 앞으로', '식초 앞']) === '10초 앞으로' && pick(['음성 해설 거죠']) === '음성 해설 꺼 줘', '명령 후보');
+console.assert(pick(['식초 만드는 법 알려 줘', '식초 만드는 법 알려줘']) === '식초 만드는 법 알려 줘', '명령이 아니면 그대로');
+console.assert(cer('10초 앞으로', '10초앞으로.') === 0 && cer('멈춰', '') === 1, '글자 오류율');
+</script>
+</body>
+</html>
