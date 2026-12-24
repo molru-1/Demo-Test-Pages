@@ -2,9 +2,9 @@
 atlas({
   title: 'STT 최적화 구성도',
   kicker: 'stt-lite / 버튼 → 마이크 → 인식기 2개 → 결과',
-  note: '2026-12-23 stt-lite/index.html 기준. 숫자는 맥(M5) · Chrome 152 · 합성 목소리로 잰 값이고, 사람 목소리로는 아직 재지 않았다. 표 전체는 stt-lite/README.md 에 있다.',
+  note: '2026-12-23 stt-lite/index.html, listen.js 기준. 숫자는 맥(M5) · Chrome 152 · 합성 목소리로 잰 값이고, 사람 목소리로는 아직 재지 않았다. 표 전체는 stt-lite/README.md 에 있다.',
   searchHint: '개념 검색 — 예: 잡음, 1.5초, 아이폰   ( / 키로 바로 입력 )',
-  files: { 'index.html': { id: 'start', path: 'stt-lite/index.html' } },
+  files: { 'listen.js': { id: 'start', path: 'stt-lite/listen.js' }, 'index.html': { id: 'answer', path: 'stt-lite/index.html' } },
 });
 
 tree(`

@@ -40,7 +40,7 @@
   <legend>검색 방식 (이전 방식이고 DB 검색일 때만)</legend>
   <label for="mode-sel">단계</label>
   <select id="mode-sel">
-    <option value="vector" selected>벡터만 (HNSW, 기본)</option>
+    <option value="vector" selected>벡터만 (기본)</option>
     <option value="hybrid">하이브리드: BM25 + 벡터 → RRF</option>
     <option value="bm25">BM25만 (한국어 형태소)</option>
   </select>
@@ -51,12 +51,12 @@
 <div class="box">
   <fieldset style="border:0;padding:0;margin:0">
     <legend>STT 방식</legend>
-    <label><input type="radio" name="mode" value="web" checked> 브라우저 Web Speech (MVP 방식)</label><br>
+    <label><input type="radio" name="mode" value="web" checked> 브라우저 Web Speech: 마이크 자동 음량 + 인식기 2개 (<code>stt-lite</code> 방식)</label><br>
     <label><input type="radio" name="mode" value="server"> 녹음 → 서버 STT(<code>/api/stt</code>)</label>
   </fieldset>
   <div class="row">
     <button id="mic" class="primary" type="button" aria-pressed="false">말하기</button>
-    <span class="muted">한 번 누르고 말한 뒤, 다시 누르면 끝나요.</span>
+    <span class="muted">한 번 누르고 말하면 저절로 끝나요. 바로 끝내려면 다시 누르세요. 서버 STT는 다시 눌러야 끝나요.</span>
   </div>
   <p>인식된 문장: <strong id="heard">-</strong> <span id="interim" class="muted"></span></p>
 </div>
@@ -132,6 +132,8 @@
 </table>
 </main>
 
+<!-- 듣는 코드는 음성 인식 샘플과 같은 파일 -->
+<script src="../stt-lite/listen.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const say = msg => { $('status').textContent = msg; };
@@ -267,8 +269,7 @@ async function handle(text, how, sttMs = '') {
 $('text-form').onsubmit = e => { e.preventDefault(); handle($('q').value, '글자'); };
 
 // ---------- 말하기 ----------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, recorder = null, stream = null, chunks = [], stopAt = 0;
+let listening = null, recorder = null, stream = null, chunks = [], stopAt = 0;
 const searchBody = q => ({ q, k: 5, mode: $('mode-sel').value, rerank: $('rerank').checked });
 const mode = () => document.querySelector('input[name=mode]:checked').value;
 const setPressed = on => { $('mic').setAttribute('aria-pressed', String(on)); $('mic').textContent = on ? '그만 듣기' : '말하기'; };
@@ -276,7 +277,7 @@ const setPressed = on => { $('mic').setAttribute('aria-pressed', String(on)); $(
 $('mic').onclick = async () => {
   if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
     stopAt = performance.now();
-    if (rec) rec.stop();
+    if (listening) listening.stop();
     if (recorder && recorder.state === 'recording') recorder.stop();
     return;
   }
@@ -284,29 +285,23 @@ $('mic').onclick = async () => {
   if (mode() === 'web') startWebSpeech(); else startRecording();
 };
 
-function startWebSpeech() {
+const MIC_OFF = '마이크를 쓸 수 없어요. 주소창에서 마이크를 허용하거나 글자로 찾으세요.';
+const WHY = { NotAllowedError: MIC_OFF, 'not-allowed': MIC_OFF, aborted: '듣기를 취소했습니다.', 'no-speech': '잘 듣지 못했습니다. 다시 말씀해 주세요.' };
+
+async function startWebSpeech() {
   if (!SR) return say('이 브라우저는 Web Speech 음성 인식을 지원하지 않아요. 서버 STT를 고르거나 글자로 찾으세요.');
-  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
-  let finalText = '';
-  rec.onresult = e => {
-    let interim = '';
-    for (const r of e.results) (r.isFinal ? (finalText = r[0].transcript) : (interim += r[0].transcript));
-    $('interim').textContent = interim;
-  };
-  rec.onerror = e => say(e.error === 'not-allowed' ? '마이크를 쓸 수 없어요. 주소창에서 마이크를 허용하거나 글자로 찾으세요.' : e.error === 'no-speech' ? '잘 듣지 못했습니다. 다시 말씀해 주세요.' : `음성 인식 오류: ${e.error}`);
-  rec.onend = () => {
-    setPressed(false); rec = null;
-    const sttMs = stopAt ? Math.round(performance.now() - stopAt) : 0; stopAt = 0;
-    $('heard').textContent = finalText || '-'; $('interim').textContent = '';
-    if (finalText) handle(finalText, 'Web Speech', sttMs);
-  };
-  rec.start(); setPressed(true);
-  say('듣고 있습니다. 말씀해 주세요.');
+  setPressed(true);
+  listening = listen({ onStart: () => say('듣고 있습니다. 말씀해 주세요.'), onText: t => { $('interim').textContent = t; } });
+  const r = await listening.done;
+  listening = null; setPressed(false);
+  const sttMs = stopAt ? Math.round(performance.now() - stopAt) : 0; stopAt = 0;
+  $('heard').textContent = r.text || '-'; $('interim').textContent = r.how ? `(${r.how})` : '';
+  if (r.text) handle(r.text, 'Web Speech', sttMs); else say(WHY[r.error || 'no-speech'] ?? `음성 인식 오류: ${r.error}`);
 }
 
 async function startRecording() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch { return say('마이크를 쓸 수 없어요. 주소창에서 마이크를 허용하거나 글자로 찾으세요.'); }
+  catch { return say(MIC_OFF); }
   chunks = [];
   recorder = new MediaRecorder(stream);
   recorder.ondataavailable = e => chunks.push(e.data);
@@ -352,7 +347,10 @@ api('/api/health').then(h => {
   if (h.backend !== 'postgres') $('search-opts').disabled = true;
   if (!h.stt_engine) document.querySelector('input[value=server]').parentElement.append(' (지금 꺼져 있음)');
 }).catch(() => { $('server').textContent = '서버에 연결하지 못했어요. uvicorn을 실행한 뒤 http://localhost:8000 으로 여세요.'; });
-if (!SR) { document.querySelector('input[value=web]').disabled = true; document.querySelector('input[value=server]').checked = true; }
+const noWeb = () => { document.querySelector('input[value=web]').disabled = true; document.querySelector('input[value=server]').checked = true; };
+if (!SR) noWeb();
+// Firefox 162는 한국어 서버 인식이 없고, start()가 오류 없이 바로 끝난다. 그래서 미리 물어본다.
+SR?.available?.({ langs: ['ko-KR'], processLocally: false }).then(s => { if (s === 'unavailable') noWeb(); });
 </script>
 </body>
 </html>

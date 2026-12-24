@@ -236,3 +236,9 @@ def test_e5_direct_same_vectors(monkeypatch):
     one_by_one = [emb.embed([t])[0] for t in texts]  # 글 1개는 numpy, 여러 개는 torch
     for got in (one_by_one, emb.embed(texts)):
         assert max(abs(a - b) for x, y in zip(want.tolist(), got) for a, b in zip(x, y)) < 1e-5
+
+
+def test_page_and_server_share_mic_code():
+    """화면이 부르는 듣기 코드를 서버가 내준다(음성 인식 샘플과 같은 파일)."""
+    assert 'src="../stt-lite/listen.js"' in client.get("/").text
+    assert "function listen(" in client.get("/stt-lite/listen.js").text

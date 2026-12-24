@@ -13,18 +13,18 @@ c('speech', '말하기', '마이크 → 글자', {
   s: '마이크로 받은 말을 글자로 바꿔 서버에 보낸다.',
   d: `[[mic-button|말하기 버튼]]을 누르면 [[web-speech|브라우저]]나 [[server-stt|서버]] 중 고른 쪽이 말을 글자로 바꾼다. 마이크를 쓸 수 없으면 [[text-input|글자로 입력]]한다.
 
-지금까지의 [[results|측정]]은 모두 글자를 넣은 순간부터 잰 것이다. 말을 글자로 바꾸는 시간은 들어 있지 않다. 새 화면의 마이크 동작은 아직 확인하지 않았다.`,
+지금까지의 [[results|측정]]은 모두 글자를 넣은 순간부터 잰 것이다. 말을 글자로 바꾸는 시간은 들어 있지 않다. 마이크는 합성 목소리 녹음으로 확인했고, 사람 목소리로는 확인하지 않았다.`,
 });
 c('mic-button', '말하기 버튼', 'aria-pressed', {
   s: '한 번 누르면 듣기 시작하고, 다시 누르면 끝낸다.',
   d: `누른 상태를 «aria-pressed» 로 표시해 화면 낭독기가 읽을 수 있게 했다. 버튼 글자도 "말하기"와 "그만 듣기"로 바뀐다.
 
 고른 방식에 따라 [[web-speech]]나 [[server-stt]]로 넘어간다.`,
-  f: 'index.html:276',
+  f: 'index.html:277',
   code: String.raw`$('mic').onclick = async () => {
   if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
     stopAt = performance.now();
-    if (rec) rec.stop();
+    if (listening) listening.stop();
     if (recorder && recorder.state === 'recording') recorder.stop();
     return;
   }
@@ -34,19 +34,17 @@ c('mic-button', '말하기 버튼', 'aria-pressed', {
 });
 c('web-speech', '브라우저 음성 인식', 'Web Speech API', {
   s: '브라우저에 들어 있는 기능으로 말을 글자로 바꾼다.',
-  d: `언어는 «ko-KR» 이고, 말하는 동안 중간 결과를 화면에 보여 준다. 확정된 문장만 서버로 보낸다.
+  d: `마이크의 자동 음량을 켜고 같은 소리를 인식기 2개에 넣는다. 하나는 말이 멎으면 바로 끝나서 빠르고, 하나는 말하다 쉬어도 이어 듣는다. 듣는 코드는 «stt-lite/listen.js» 에 있고 음성 인식 샘플과 같이 쓴다.
 
-이 기능이 없는 브라우저에서는 [[server-stt|서버 STT]]나 [[text-input|글자 입력]]을 쓰라고 안내한다.`,
-  f: 'index.html:287',
-  code: String.raw`function startWebSpeech() {
+합성 목소리 녹음 432개에서 정확히 알아들은 비율은 브라우저 기본 방식이 62.0%, 이 방식이 85.4%였다. 사람 목소리로는 재지 않았다.
+
+마이크 설정을 못 바꾸는 브라우저(Safari, 안드로이드 Chrome)에서는 기본 방식으로 듣는다. 이 기능이 없으면 [[server-stt|서버 STT]]나 [[text-input|글자 입력]]을 쓰라고 안내한다.`,
+  f: 'index.html:291',
+  code: String.raw`async function startWebSpeech() {
   if (!SR) return say('이 브라우저는 Web Speech 음성 인식을 지원하지 않아요. 서버 STT를 고르거나 글자로 찾으세요.');
-  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
-  let finalText = '';
-  rec.onresult = e => {
-    let interim = '';
-    for (const r of e.results) (r.isFinal ? (finalText = r[0].transcript) : (interim += r[0].transcript));
-    $('interim').textContent = interim;
-  };`,
+  setPressed(true);
+  listening = listen({ onStart: () => say('듣고 있습니다. 말씀해 주세요.'), onText: t => { $('interim').textContent = t; } });
+  const r = await listening.done;`,
 });
 c('server-stt', '서버 음성 인식', 'STT_ENGINE', {
   s: '녹음한 음성 파일을 서버로 보내 글자로 바꾼다.',
@@ -70,7 +68,7 @@ c('server-stt', '서버 음성 인식', 'STT_ENGINE', {
 c('text-input', '글자 입력', '마이크 대신', {
   s: '마이크를 쓸 수 없을 때 같은 말을 글자로 넣는다.',
   d: `음성으로 들어온 글자와 똑같은 길로 간다. 그래서 마이크 없이도 [[rules]]과 [[llm]]을 시험할 수 있다. 에이전트의 브라우저 확인은 이 입력으로 했다.`,
-  f: 'index.html:267',
+  f: 'index.html:269',
   code: String.raw`$('text-form').onsubmit = e => { e.preventDefault(); handle($('q').value, '글자'); };`,
 });
 

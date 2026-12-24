@@ -16,6 +16,7 @@
 > **정확도를 높인 것**
 > 8. 결과 없음 기준선을 0.82에서 0.84로 올렸습니다(`SEARCH_MIN_SIM`). 말한 낱말이 절반 넘게 영상 정보에 그대로 있으면 0.82까지 남깁니다. (`core/hybrid.py`)
 > 9. 잘못 인식된 작품 이름을 글자 대신 자음·모음으로 풀어 비교합니다. "저태계 비밀 21회"도 "저택의 비밀" 21회를 찾습니다. (`core/search.py`)
+> 10. 테스트 화면의 마이크를 [음성 인식 샘플](../stt-lite/README.md)의 방식으로 바꿨습니다. 말하다 0.8초를 쉬어도 끝까지 듣습니다. 합성 목소리 녹음 432개에서 정확히 알아들은 비율은 브라우저 기본 방식이 62.0%, 이 방식이 85.4%였습니다. (`index.html`, `../stt-lite/listen.js`)
 >
 > | 속도와 자원: 영상 1,500개, 벡터 검색, 캐시 끔 | 원본 | 사본 |
 > | --- | --- | --- |
@@ -195,7 +196,7 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 | `core/stt.py` | 서버 STT(OpenAI 호환 / faster-whisper), 환경 변수로 선택 | **가져감**(예비 경로) |
 | `app.py` 위쪽 | API 규격(pydantic)과 `router` | **가져감** |
 | `app.py` 아래쪽 | 테스트 화면 제공, 샘플 데이터 읽기, 음성 에이전트 연결(`/api/agent`, 재생·구독 등은 가짜) | 안 가져감 |
-| `index.html` | 테스트 화면: Web Speech 또는 녹음 → 음성 에이전트(규칙 → LLM) 또는 이전 방식(판단 → 검색) → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
+| `index.html` | 테스트 화면: Web Speech(듣는 코드는 `../stt-lite/listen.js`) 또는 녹음 → 음성 에이전트(규칙 → LLM) 또는 이전 방식(판단 → 검색) → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
 | `tests/test_search.py` | 문장 3개 1순위, 겹치는 말 없음, 빈 검색어, STT 꺼짐 | 가져감 |
 
 ## API 규격 (메인과 맞출 부분)
@@ -215,9 +216,9 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 1. `core/`와 `app.py`의 규격·`router` 부분을 메인 backend로 옮겨요.
 2. 메인 앱에서 `app.include_router(router)`.
 3. 영상 목록은 샘플 JSON 대신 DB(I1 형식)에서 읽어 `set_index(videos)`로 넘겨요. I1 초안(`docs/interfaces/video-metadata.md`, PR #22) 그대로 넘기면 `from_i1()`이 `channel.name`, `series_title`, `episode`를 꺼내고, `category`를 태그와 함께 찾고, `published`가 아닌 영상을 빼요. 공개 상태가 바뀌면 `build_index.py`를 다시 돌려야 검색에 반영돼요.
-4. 화면은 React에서 같은 API를 불러요. Web Speech는 브라우저에서 그대로 써요.
+4. 화면은 React에서 같은 API를 불러요. Web Speech는 브라우저에서 쓰고, 듣는 코드는 `stt-lite/listen.js`를 가져가요.
 5. 키워드 검색은 검색 DB(pgvector 등)가 정해지면 DB 쪽으로 옮길 수 있어요. API 규격은 그대로 둬요.
 
 ## 아직 안 한 것
 - 혜성 님 실제 데이터로 시험지·기준선 다시 정하기, LLM 답변 생성, 시청 기록 검색, 메인 DB 연결
-- 실제 마이크로 Web Speech·서버 STT를 끝까지 말해 본 것(앱 안 브라우저는 마이크가 막혀 있어요)
+- 실제 마이크로 Web Speech·서버 STT를 끝까지 말해 본 것. Web Speech는 합성 목소리 녹음으로만 확인했어요(앱 안 브라우저는 마이크가 막혀 있어요)

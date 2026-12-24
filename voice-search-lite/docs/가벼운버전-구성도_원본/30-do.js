@@ -292,7 +292,7 @@ c('rule-answer', '정해진 답', '_say()', {
 c('wait-message', '기다림 안내', '300ms', {
   s: '0.3초 안에 답이 없으면 "잠시만요, 확인하고 있어요."를 보여 준다.',
   d: `규칙은 그 전에 끝나므로 주로 [[llm]]을 기다릴 때 나온다. 소리가 없으면 화면을 볼 수 없는 사용자는 말이 들어갔는지 알 수 없다.`,
-  f: 'index.html:222',
+  f: 'index.html:224',
   code: String.raw`const wait = setTimeout(() => say('잠시만요, 확인하고 있어요.'), 300);  // 규칙은 그 전에 끝나므로 LLM을 기다릴 때만 읽힌다`,
 });
 c('live-region', '알림 자리', 'aria-live="polite"', {
