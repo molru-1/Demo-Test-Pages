@@ -72,12 +72,15 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 | 파일 | 하는 일 |
 |---|---|
 | stt-test.html | STT 테스트(이 파일 하나로 동작) |
-| voice-search-fix/ | **(최신)** STT + 검색 + 음성 에이전트 파이썬 서버 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search-fix/README.md), 보고서는 `docs/` |
+| voice-search-lite/ | **(최신)** 자원을 줄이고 검색 속도와 정확도를 높인 서버 시제품. [바꾼 것과 측정값](voice-search-lite/README.md) |
+| voice-search-fix/ | 가벼운 버전의 원본. STT + 검색 + 음성 에이전트 파이썬 서버 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search-fix/README.md), 보고서는 `docs/` |
 | voice-search/ | 12/21 부하 문제를 고치기 전의 옛 버전. 비교용이고 고치지 않음. `.venv`와 `data/external`은 최신 폴더도 함께 씀 |
 | search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
 | search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
 | sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
-| stt-lite/ | 가벼운 음성 인식 샘플, 측정 정리, 구성도 |
+| stt-lite/ | 가벼운 음성 인식 샘플, 측정 정리, 구성도. 듣는 코드(listen.js)는 voice-search-lite 화면도 같이 써요 |
+| rag_v0/ | 자연어 검색 v0. 실제 영상 정보 157개로 10문항을 시험한 [결과](rag_v0/README.md) |
+| api-test/ | 팀 서버에 만들 검색·음성 API의 시험. 팀 레포의 `backend/tests/`에 넣어 돌려요 |
 | research.css | 테스트 페이지 공통 스타일 |
 | Demo/ | 와이어프레임 6개 화면(HTML/CSS, v0.2 기준) |
 | docs/ | 참고 자료 |

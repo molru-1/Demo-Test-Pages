@@ -1,0 +1,4 @@
+kiwipiepy==0.26.0
+rank-bm25==0.2.2
+sentence-transformers==4.1.0
+transformers==4.52.4
