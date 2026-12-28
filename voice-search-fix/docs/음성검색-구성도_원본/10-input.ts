@@ -18,7 +18,7 @@ c('mic-button', '말하기 버튼', 'aria-pressed', {
   d: `누른 상태를 «aria-pressed» 로 표시해 화면 낭독기가 읽을 수 있게 했다. 버튼 글자도 "말하기"와 "그만 듣기"로 바뀐다.
 
 고른 방식에 따라 [[web-speech]]나 [[server-stt]]로 넘어간다.`,
-  f: 'index.html:243',
+  f: 'index.ts:145',
   code: String.raw`$('mic').onclick = async () => {
   if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
     stopAt = performance.now();
@@ -35,7 +35,7 @@ c('web-speech', '브라우저 음성 인식', 'Web Speech API', {
   d: `언어는 «ko-KR» 이고, 말하는 동안 중간 결과를 화면에 보여 준다. 확정된 문장만 서버로 보낸다.
 
 이 기능이 없는 브라우저에서는 [[server-stt|서버 STT]]나 [[text-input|글자 입력]]을 쓰라고 안내한다.`,
-  f: 'index.html:254',
+  f: 'index.ts:156',
   code: String.raw`function startWebSpeech() {
   if (!SR) return say('이 브라우저는 Web Speech 음성 인식을 지원하지 않아요. 서버 STT를 고르거나 글자로 찾으세요.');
   rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
@@ -68,7 +68,7 @@ c('server-stt', '서버 음성 인식', 'STT_ENGINE', {
 c('text-input', '글자 입력', '마이크 대신', {
   s: '마이크를 쓸 수 없을 때 같은 말을 글자로 넣는다.',
   d: `음성으로 들어온 글자와 똑같은 길로 간다. 그래서 마이크 없이도 [[rules]]과 [[llm]]을 시험할 수 있다. 에이전트의 브라우저 확인은 이 입력으로 했다.`,
-  f: 'index.html:234',
+  f: 'index.ts:136',
   code: String.raw`$('text-form').onsubmit = e => { e.preventDefault(); handle($('q').value, '글자'); };`,
 });
 

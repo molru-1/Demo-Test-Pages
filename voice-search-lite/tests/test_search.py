@@ -240,5 +240,7 @@ def test_e5_direct_same_vectors(monkeypatch):
 
 def test_page_and_server_share_mic_code():
     """화면이 부르는 듣기 코드를 서버가 내준다(음성 인식 샘플과 같은 파일)."""
-    assert 'src="../stt-lite/listen.js"' in client.get("/").text
+    assert 'src="index.js"' in client.get("/").text
+    page = client.get("/index.js")
+    assert "javascript" in page.headers["content-type"] and "from '../stt-lite/listen.js'" in page.text
     assert "function listen(" in client.get("/stt-lite/listen.js").text

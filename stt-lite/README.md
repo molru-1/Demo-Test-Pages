@@ -27,9 +27,9 @@
 3. **듣는 동안 영상 소리를 1/5로 줄여요.** 끝나면 되돌려요.
 4. **후보 3개 가운데 명령과 딱 맞는 것이 있으면 그것을 써요.** 예: "식초 앞으로" → "10초 앞으로".
 
-핵심 코드는 이만큼이에요. 전체는 [listen.js](listen.js)의 `recognize()`와 `listen()`에 있고, [검색 테스트 화면](../voice-search-lite/README.md)도 이 파일을 같이 써요.
+핵심 코드는 이만큼이에요. 전체는 [listen.ts](listen.ts)의 `recognize()`와 `listen()`에 있고, [검색 테스트 화면](../voice-search-lite/README.md)도 이 파일을 같이 써요.
 
-```js
+```ts
 const stream = await navigator.mediaDevices.getUserMedia({
   audio: { autoGainControl: true, noiseSuppression: false, echoCancellation: false } });
 const track = stream.getAudioTracks()[0];

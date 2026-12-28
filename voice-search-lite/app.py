@@ -239,6 +239,11 @@ def index_page():
     return FileResponse(HERE / "index.html")
 
 
+@app.get("/index.js", include_in_schema=False)
+def index_js():
+    return FileResponse(HERE / "index.js")
+
+
 @app.get("/stt-lite/listen.js", include_in_schema=False)
 def listen_js():
     return FileResponse(HERE.parent / "stt-lite" / "listen.js")

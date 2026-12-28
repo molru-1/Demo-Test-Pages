@@ -1,6 +1,6 @@
 # voice-search: STT + 검색 서버 시제품
 
-12/21 "STT → 간단 검색 시제품"용이에요. **HTML(마이크·화면) + Python FastAPI(STT·검색)**로 나눠 두어서, 나중에 규격만 맞추면 메인 저장소의 FastAPI에 그대로 붙일 수 있어요.
+12/21 "STT → 간단 검색 시제품"용이에요. **HTML·TypeScript(마이크·화면) + Python FastAPI(STT·검색)**로 나눠 두어서, 나중에 규격만 맞추면 메인 저장소의 FastAPI에 그대로 붙일 수 있어요.
 
 - **완료 기준:** 영상을 찾는 문장 3개가 올바른 영상을 1순위로 찾음 → `pytest`와 화면 4번이 확인해요.
 - **데이터:** `data/videos.sample.json`은 **가짜 데이터**예요. 혜성 님 메타데이터 JSON(I1)을 받으면 교체해요. 메인에는 넣지 않아요.
@@ -105,7 +105,7 @@ cp .env.example .env          # 모델·키·DB 주소는 여기서만 바꿔요
 | `core/stt.py` | 서버 STT(OpenAI 호환 / faster-whisper), 환경 변수로 선택 | **가져감**(예비 경로) |
 | `app.py` 위쪽 | API 규격(pydantic)과 `router` | **가져감** |
 | `app.py` 아래쪽 | 테스트 화면 제공, 샘플 데이터 읽기 | 안 가져감 |
-| `index.html` | 테스트 화면: Web Speech 또는 녹음 → 서버 → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
+| `index.html`, `index.ts` | 테스트 화면: Web Speech 또는 녹음 → 서버 → 결과, 완료 기준 확인, 기록 | 안 가져감(React로 다시 만듦) |
 | `tests/test_search.py` | 문장 3개 1순위, 겹치는 말 없음, 빈 검색어, STT 꺼짐 | 가져감 |
 
 ## API 규격 (메인과 맞출 부분)

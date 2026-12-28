@@ -20,7 +20,7 @@ c('mic-button', '말하기 버튼', 'aria-pressed', {
   d: `누른 상태를 «aria-pressed» 로 표시해 화면 낭독기가 읽을 수 있게 했다. 버튼 글자도 "말하기"와 "그만 듣기"로 바뀐다.
 
 고른 방식에 따라 [[web-speech]]나 [[server-stt]]로 넘어간다.`,
-  f: 'index.html:277',
+  f: 'index.ts:145',
   code: String.raw`$('mic').onclick = async () => {
   if ($('mic').getAttribute('aria-pressed') === 'true') {   // 두 번째 클릭: 끝
     stopAt = performance.now();
@@ -34,12 +34,12 @@ c('mic-button', '말하기 버튼', 'aria-pressed', {
 });
 c('web-speech', '브라우저 음성 인식', 'Web Speech API', {
   s: '브라우저에 들어 있는 기능으로 말을 글자로 바꾼다.',
-  d: `마이크의 자동 음량을 켜고 같은 소리를 인식기 2개에 넣는다. 하나는 말이 멎으면 바로 끝나서 빠르고, 하나는 말하다 쉬어도 이어 듣는다. 듣는 코드는 «stt-lite/listen.js» 에 있고 음성 인식 샘플과 같이 쓴다.
+  d: `마이크의 자동 음량을 켜고 같은 소리를 인식기 2개에 넣는다. 하나는 말이 멎으면 바로 끝나서 빠르고, 하나는 말하다 쉬어도 이어 듣는다. 듣는 코드는 «stt-lite/listen.ts» 에 있고 음성 인식 샘플과 같이 쓴다.
 
 합성 목소리 녹음 432개에서 정확히 알아들은 비율은 브라우저 기본 방식이 62.0%, 이 방식이 85.4%였다. 사람 목소리로는 재지 않았다.
 
 마이크 설정을 못 바꾸는 브라우저(Safari, 안드로이드 Chrome)에서는 기본 방식으로 듣는다. 이 기능이 없으면 [[server-stt|서버 STT]]나 [[text-input|글자 입력]]을 쓰라고 안내한다.`,
-  f: 'index.html:291',
+  f: 'index.ts:159',
   code: String.raw`async function startWebSpeech() {
   if (!SR) return say('이 브라우저는 Web Speech 음성 인식을 지원하지 않아요. 서버 STT를 고르거나 글자로 찾으세요.');
   setPressed(true);
@@ -68,7 +68,7 @@ c('server-stt', '서버 음성 인식', 'STT_ENGINE', {
 c('text-input', '글자 입력', '마이크 대신', {
   s: '마이크를 쓸 수 없을 때 같은 말을 글자로 넣는다.',
   d: `음성으로 들어온 글자와 똑같은 길로 간다. 그래서 마이크 없이도 [[rules]]과 [[llm]]을 시험할 수 있다. 에이전트의 브라우저 확인은 이 입력으로 했다.`,
-  f: 'index.html:269',
+  f: 'index.ts:137',
   code: String.raw`$('text-form').onsubmit = e => { e.preventDefault(); handle($('q').value, '글자'); };`,
 });
 

@@ -1,11 +1,12 @@
-// 음성 검색·에이전트 구성도. 고친 뒤: node <diagram-atlas>/scripts/build.mjs 음성검색-구성도_원본 -o 음성검색-구성도.html
+// 음성 검색·에이전트 구성도. 고친 뒤 레포 폴더에서: node build.ts <diagram-atlas 폴더>
 atlas({
   title: '음성 검색 구성도',
   kicker: 'voice-search-fix / 말 → 규칙 · LLM → 도구 → 답',
-  note: '2026-12-23 voice-search-fix 소스 기준. 재생·구독·후원·시청 기록은 가짜 데이터이고, 팀 서비스의 확정 구성이 아니다. 가격은 계산값이라 실제 청구액과 다를 수 있다.',
+  note: '2026-12-24 voice-search-fix 소스 기준. 재생·구독·후원·시청 기록은 가짜 데이터이고, 팀 서비스의 확정 구성이 아니다. 가격은 계산값이라 실제 청구액과 다를 수 있다.',
   searchHint: '개념 검색 — 예: 회차, LLM, 댓글   ( / 키로 바로 입력 )',
   files: {
-    'index.html': { id: 'speech', path: 'voice-search-fix/index.html' },
+    'index.ts': { id: 'speech', path: 'voice-search-fix/index.ts' },
+    'index.html': { id: 'live-region', path: 'voice-search-fix/index.html' },
     'app.py': { id: 'api', path: 'voice-search-fix/app.py' },
     'agent.py': { id: 'llm', path: 'voice-search-fix/agent.py' },
     'agent_rules.py': { id: 'rules', path: 'voice-search-fix/agent_rules.py' },

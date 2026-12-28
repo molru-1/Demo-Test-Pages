@@ -1,15 +1,28 @@
-// 가짜 데이터, 혜성(영상 정보)·건호(해설)·정혁(자막) 결과물 받으면 교체
+/* sample-data.ts에서 만든 파일. 직접 고치지 않는다 */ // 가짜 데이터, 혜성(영상 정보)·건호(해설)·정혁(자막) 결과물 받으면 교체
 // 검색·RAG 테스트용으로 지어낸 영상 6개와 세그먼트, 평가 질문이에요.
 //
 // 형식 (JSON 파일로 바꿔 넣을 때도 같아요)
-//   videos:   [{ id, title, genre }]
-//   segments: [{ id, video_id, start(초), kind: meta|dialogue|sfx|music|description, speaker?, text }]
-//   queries:  [{ q, type: title|scene|none, video?, segments? }]
-//     title: 영상 단위로 채점(결과의 video_id가 video와 같으면 정답)
-//     scene: 세그먼트 단위로 채점(결과 id가 segments 안에 있으면 정답)
-//     none:  정답 없음(RAG가 "찾지 못했습니다"라고 답해야 정답)
+                                                                    
+                          
+             
+                   
+                      
+                                                              
+                   
+               
+ 
+                        
+            
+                                                  
+                                                  
+                                           
+                                   
+                 
+                      
+ 
+                                                                                      
 
-export const SAMPLE = {
+export const SAMPLE             = {
   videos: [
     { id: 'v1', title: '예시 드라마 21회', genre: '드라마' },
     { id: 'v2', title: '예시 드라마 20회', genre: '드라마' },

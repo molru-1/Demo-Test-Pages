@@ -20,6 +20,7 @@
 |---|---|
 | [STT 테스트](https://molru-1.github.io/Demo-Test-Pages/stt-test.html) | Web Speech(서버·기기 안)·브라우저 Whisper·서버 STT의 정확도(CER)·지연·RTF 비교 |
 | [가벼운 음성 인식 샘플](https://molru-1.github.io/Demo-Test-Pages/stt-lite/) | Web Speech를 더 정확하게 켜는 방법과 브라우저 기본 방식 비교. [정리 문서](stt-lite/README.md) |
+| [작은 검색 엔진](voice-search-tiny/README.md) (내 컴퓨터에서 실행) | 오타에 강하고 메모리 194MB로 도는 검색. 회차 → 글자 → 뜻 순서로 찾음 |
 | [검색 알고리즘 테스트](https://molru-1.github.io/Demo-Test-Pages/search-test.html) | BM25·벡터·하이브리드(RRF)·리랭커의 Hit@k·MRR·지연 비교 |
 | [RAG 테스트](https://molru-1.github.io/Demo-Test-Pages/rag-test.html) | 키·Base URL·모델을 골라 답변의 출처 정확도, "찾지 못했습니다" 처리, 지연·토큰 측정 |
 | [접근성 테스트](https://molru-1.github.io/Demo-Test-Pages/a11y-test.html) | axe 자동 검사, 제목·랜드마크·Tab 순서 보기, 스크린 리더 직접 확인 기록 |
@@ -67,20 +68,35 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 - 마이크는 `localhost`나 `https` 주소에서만 열려요. 휴대폰에서는 위 Pages 주소를 쓰세요.
 - **Claude 앱 안 브라우저는 마이크를 막아요.** 녹음은 Chrome·Safari·Firefox에서 하세요.
 
+### 코드를 고칠 때
+
+화면 코드는 TypeScript(`.ts`)로 써요. 브라우저는 `.ts`를 읽지 못해서, `.ts`에서 만든 `.js`를 옆에 같이 올려요. **고칠 때는 `.ts`를 고치고 아래 명령을 돌려요. `.js`는 직접 고치지 않아요.** Node 22.18 이상이면 되고 설치할 것은 없어요.
+
+```bash
+node build.ts
+```
+
+- 이 명령은 타입이 맞는지 보지 않아요. 타입이 틀린 곳은 VS Code에서 그 파일을 열면 빨간 줄로 보여요.
+- 구성도 원본(`*_원본/*.ts`)을 고쳤으면 `node build.ts <diagram-atlas 폴더>`로 돌려요. 구성도 HTML 3개도 다시 만들어요.
+
 ## 파일 구성
 
 | 파일 | 하는 일 |
 |---|---|
-| stt-test.html | STT 테스트(이 파일 하나로 동작) |
+| stt-test.html | STT 테스트 |
 | voice-search-lite/ | **(최신)** 자원을 줄이고 검색 속도와 정확도를 높인 서버 시제품. [바꾼 것과 측정값](voice-search-lite/README.md) |
 | voice-search-fix/ | 가벼운 버전의 원본. STT + 검색 + 음성 에이전트 파이썬 서버 시제품(FastAPI + HTML). 내 컴퓨터에서 실행, [사용법](voice-search-fix/README.md), 보고서는 `docs/` |
-| voice-search/ | 12/21 부하 문제를 고치기 전의 옛 버전. 비교용이고 고치지 않음. `.venv`와 `data/external`은 최신 폴더도 함께 씀 |
+| voice-search/ | 12/21 부하 문제를 고치기 전의 옛 버전. 비교용이라 기능은 바꾸지 않음. `.venv`와 `data/external`은 최신 폴더도 함께 씀 |
 | search-test.html · rag-test.html · a11y-test.html | 검색·RAG·접근성 테스트 |
-| search-core.js | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
-| sample-data.js | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
-| stt-lite/ | 가벼운 음성 인식 샘플, 측정 정리, 구성도. 듣는 코드(listen.js)는 voice-search-lite 화면도 같이 써요 |
+| search-core.ts | BM25, 벡터, RRF, 채점 함수(검색·RAG 페이지가 같이 씀) |
+| sample-data.ts | 검색·RAG용 **가짜 데이터**. 혜성·건호·정혁 님 결과물 받으면 교체 |
+| stt-lite/ | 가벼운 음성 인식 샘플, 측정 정리, 구성도. 듣는 코드(listen.ts)는 voice-search-lite 화면도 같이 써요 |
+| team-search/ | 팀 레포에 넣을 모양으로 줄인 검색·마이크 코드. 아직 넣지 않음, [설명](team-search/README.md) |
 | rag_v0/ | 자연어 검색 v0. 실제 영상 정보 157개로 10문항을 시험한 [결과](rag_v0/README.md) |
 | api-test/ | 팀 서버에 만들 검색·음성 API의 시험. 팀 레포의 `backend/tests/`에 넣어 돌려요 |
+| build.ts | `.ts`에서 브라우저가 읽을 `.js` 12개를 만듦 |
+| tsconfig.json · browser.d.ts · voice-search-api.d.ts · diagram-atlas.d.ts | VS Code가 타입을 검사할 때 읽는 설정과 타입 정의 |
+| file-warn.ts | 파일을 더블클릭해서 열면 빨간 안내를 보여 줌 |
 | research.css | 테스트 페이지 공통 스타일 |
 | Demo/ | 와이어프레임 6개 화면(HTML/CSS, v0.2 기준) |
 | docs/ | 참고 자료 |
@@ -157,7 +173,7 @@ Chrome·Safari·Firefox에서 `http://localhost:8000/<파일>`을 열어요(예:
 - **음성이 가는 곳:** Whisper(브라우저)는 이 컴퓨터 밖으로 보내지 않아요. 서버 STT는 적은 주소로 보내요. Web Speech는 Chrome이면 Google 서버, Safari면 Apple 서버로 보내요(기기 안 인식을 켜면 Chrome·Firefox는 기기 안에서 처리).
 - **API 키:** 페이지에 저장하지 않아요. 키를 파일에 적거나 커밋하지 마세요.
 - **비용:** AI API를 부르는 테스트는 비용이 들어요. 팀 규칙대로 정해진 날짜 전에는 돌리지 않아요. 유료 STT 키 입력란도 일부러 넣지 않았어요.
-- **가짜 데이터:** sample-data.js는 가짜예요. 이 데이터를 쓰는 코드는 팀 레포 main에 넣지 않아요.
+- **가짜 데이터:** sample-data.ts는 가짜예요. 이 데이터를 쓰는 코드는 팀 레포 main에 넣지 않아요.
 - **검색 근사:** BM25는 nori 대신 글자 2-gram으로 근사했어요. 실제 검색 엔진을 정하면 그걸로 다시 재요.
 - **녹음 파일:** "마지막 녹음 저장" 파일에는 목소리가 담기니 공유할 때 본인 동의를 받으세요.
 - **공개:** 이 레포와 Pages 주소는 누구나 볼 수 있어요.

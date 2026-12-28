@@ -149,3 +149,8 @@ set_index(load_videos(os.getenv("VIDEOS_JSON", HERE / "data" / "videos.sample.js
 @app.get("/", include_in_schema=False)
 def index_page():
     return FileResponse(HERE / "index.html")
+
+
+@app.get("/index.js", include_in_schema=False)
+def index_js():
+    return FileResponse(HERE / "index.js")

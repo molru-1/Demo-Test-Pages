@@ -1,11 +1,12 @@
-// 가벼운 버전 구성도. 고친 뒤: node <diagram-atlas>/scripts/build.mjs 가벼운버전-구성도_원본 -o 가벼운버전-구성도.html
+// 가벼운 버전 구성도. 고친 뒤 레포 폴더에서: node build.ts <diagram-atlas 폴더>
 atlas({
   title: '가벼운 버전 구성도',
   kicker: 'voice-search-lite / 말 → 규칙 · LLM → 도구 → 검색 → 답',
-  note: '2026-12-23 voice-search-lite 소스 기준. 원본(voice-search-fix)과 다른 곳은 검색과 DB다. 재생·구독·후원·시청 기록은 가짜 데이터이고, 팀 서비스의 확정 구성이 아니다. 가격은 계산값이라 실제 청구액과 다를 수 있다.',
+  note: '2026-12-24 voice-search-lite 소스 기준. 원본(voice-search-fix)과 다른 곳은 검색과 DB다. 재생·구독·후원·시청 기록은 가짜 데이터이고, 팀 서비스의 확정 구성이 아니다. 가격은 계산값이라 실제 청구액과 다를 수 있다.',
   searchHint: '개념 검색 — 예: 묶기, 회차, 메모리   ( / 키로 바로 입력 )',
   files: {
-    'index.html': { id: 'speech', path: 'voice-search-lite/index.html' },
+    'index.ts': { id: 'speech', path: 'voice-search-lite/index.ts' },
+    'index.html': { id: 'live-region', path: 'voice-search-lite/index.html' },
     'app.py': { id: 'api', path: 'voice-search-lite/app.py' },
     'agent.py': { id: 'llm', path: 'voice-search-lite/agent.py' },
     'agent_rules.py': { id: 'rules', path: 'voice-search-lite/agent_rules.py' },

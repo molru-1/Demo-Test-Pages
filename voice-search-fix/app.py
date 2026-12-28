@@ -232,3 +232,8 @@ def agent_say(req: AgentRequest):
 @app.get("/", include_in_schema=False)
 def index_page():
     return FileResponse(HERE / "index.html")
+
+
+@app.get("/index.js", include_in_schema=False)
+def index_js():
+    return FileResponse(HERE / "index.js")

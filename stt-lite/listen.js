@@ -1,21 +1,21 @@
-// 마이크로 한 번 듣고 글자로 바꾼다. stt-lite/index.html과 voice-search-lite/index.html이 같이 쓴다.
+/* stt-lite/listen.ts에서 만든 파일. 직접 고치지 않는다 */ // 마이크로 한 번 듣고 글자로 바꾼다. stt-lite/index.html과 voice-search-lite/index.html이 같이 쓴다.
 // 이렇게 만든 이유와 측정값: README.md
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // 증폭은 브라우저 내장 자동 음량에 맡긴다. 잡음 제거는 켜면 더 틀려서 끈다. 에코 제거 대신 듣는 동안 영상 소리를 줄인다.
 const MIC = { audio: { autoGainControl: true, noiseSuppression: false, echoCancellation: false } };
 
 // 문장이 끝나는 말. 이어 듣기는 이걸로 끝나면 0.7초, 아니면 1.5초 동안 새 글자가 없을 때 끝낸다.
-const END = /(줘|주세요|돼요?|있어|없어|뭐야|나요|까요?|재생|멈춰|그만|도움말|앞으로|뒤로|켜기|끄기)$/;
+export const END = /(줘|주세요|돼요?|있어|없어|뭐야|나요|까요?|재생|멈춰|그만|도움말|앞으로|뒤로|켜기|끄기)$/;
 
 // 후보 3개 가운데 명령과 딱 맞는 것이 있으면 1순위 대신 쓴다. 없으면 1순위를 그대로 둔다.
 const COMMAND = /^(재생|멈춰|도움말|볼륨 ?(올려|내려) ?줘|\d+ ?초 ?(앞|뒤)으?로|((화면|음성|영상) ?)?(해설|자막) ?(켜 ?줘|꺼 ?줘|켜기|끄기|틀어 ?줘|보여 ?줘|숨겨 ?줘|그만))$/;
-const MISHEARD = [[/거죠$/, '꺼 줘'], [/^차 ?막혀 ?줘$/, '자막 켜 줘'], [/해솔/, '해설'], [/^식초 ?(?=앞|뒤)/, '10초 ']];
-const pick = alts => alts.map(a => MISHEARD.reduce((s, [from, to]) => s.replace(from, to), a.trim())).find(s => COMMAND.test(s)) ?? alts[0].trim();
+const MISHEARD                     = [[/거죠$/, '꺼 줘'], [/^차 ?막혀 ?줘$/, '자막 켜 줘'], [/해솔/, '해설'], [/^식초 ?(?=앞|뒤)/, '10초 ']];
+export const pick = (alts          ) => alts.map(a => MISHEARD.reduce((s, [from, to]) => s.replace(from, to), a.trim())).find(s => COMMAND.test(s)) ?? alts[0].trim();
 
 // 재생 중인 영상 소리를 1/5로 줄이고, 되돌리는 함수를 돌려준다. iOS는 소리 크기를 못 바꿔서 잠깐 멈춘다.
 function quietMedia() {
-  const undo = [...document.querySelectorAll('video, audio')].filter(m => !m.paused).map(m => {
+  const undo = [...document.querySelectorAll                  ('video, audio')].filter(m => !m.paused).map(m => {
     const v = m.volume; m.volume = v / 5;
     if (v && m.volume === v) { m.pause(); return () => m.play(); }
     return () => { m.volume = v; };
@@ -23,11 +23,14 @@ function quietMedia() {
   return () => undo.forEach(f => f());
 }
 
+                                                             
+
 // 인식기 하나를 돌린다. continuous=false는 말이 멎으면 브라우저가 끝내고, true는 새 글자가 없을 때 여기서 끝낸다.
-function recognize(track, continuous, onText = () => {}) {
-  const rec = new SR(); let wait, limit, alts, text = '', error = '';
+function recognize(track                         , continuous         , onText                         = () => {}) {
+  const rec = new SR (); // 인식기가 없는 브라우저는 부르는 화면이 먼저 막는다
+  let wait                    , limit                    , alts                  = null, text = '', error = '';
   Object.assign(rec, { lang: 'ko-KR', interimResults: true, maxAlternatives: 3, continuous });
-  const done = new Promise(resolve => {
+  const done = new Promise       (resolve => {
     rec.onend = () => { clearTimeout(wait); clearTimeout(limit); resolve({ text: alts ? pick(alts) : text, error }); }; // 확정 결과가 안 오면 마지막 중간 글자를 쓴다
   });
   rec.onerror = e => { error = e.error; };
@@ -47,10 +50,10 @@ function recognize(track, continuous, onText = () => {}) {
 const PLAIN = '브라우저 기본 방식(마이크 설정을 바꾸지 않음)';
 
 // 한 번 듣는다. done은 { text, error, how }로 끝난다. onStart는 마이크가 열려 말해도 될 때 부른다. tuned=false는 비교용 브라우저 기본 방식.
-function listen({ tuned = true, onText, onStart = () => {} } = {}) {
-  let running = [], stream, stopped = false;
-  const hear = async () => {
-    try { running = [recognize(tuned ? {} : null, false, onText)]; } // 트랙을 못 받는 브라우저(Safari, 안드로이드)는 {}를 무시하고 기본 마이크로 바로 듣는다
+export function listen({ tuned = true, onText, onStart = () => {} }                                                                             = {}) {
+  let running                                 = [], stream                         , stopped = false;
+  const hear = async ()                 => {
+    try { running = [recognize(tuned ? {}                     : null, false, onText)]; } // 트랙을 못 받는 브라우저(Safari, 안드로이드)는 {}를 무시하고 기본 마이크로 바로 듣는다
     catch (e) { if (!(e instanceof TypeError)) throw e; }
     if (running[0]) { onStart(); return { ...await running[0].done, how: PLAIN }; }
 
@@ -69,6 +72,6 @@ function listen({ tuned = true, onText, onStart = () => {} } = {}) {
     return { ...r, how };
   };
   const restore = tuned ? quietMedia() : () => {};
-  const done = hear().catch(e => ({ text: '', error: e.name })).finally(() => { stream?.getTracks().forEach(t => t.stop()); restore(); });
+  const done                 = hear().catch(e => ({ text: '', error: e.name })).finally(() => { stream?.getTracks().forEach(t => t.stop()); restore(); });
   return { done, stop: () => { stopped = true; running.forEach(r => r.stop()); } };
 }

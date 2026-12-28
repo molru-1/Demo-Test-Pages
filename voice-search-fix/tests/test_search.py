@@ -149,3 +149,9 @@ def test_query_embedding_is_cached(monkeypatch):
     h = HybridSearch("postgresql://unused", FakeEmbedder(), None)
     assert h._query_vec("요리") == h._query_vec("요리")
     assert len(calls) == 1
+
+
+def test_page_script_served():
+    """화면이 부르는 스크립트를 서버가 내준다."""
+    assert 'src="index.js"' in client.get("/").text
+    assert "javascript" in client.get("/index.js").headers["content-type"]

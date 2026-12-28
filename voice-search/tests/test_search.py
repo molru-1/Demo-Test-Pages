@@ -56,3 +56,9 @@ def test_postgres_bm25_top1(monkeypatch):
     h.build(load_videos(Path(__file__).resolve().parents[1] / "data" / "videos.sample.json"))
     for q, want in [("집밥연구소 김장 영상 틀어줘", "v1"), ("저택의 비밀 21회 찾아 줘", "v4"), ("바다 소리 들려줘", "v3")]:
         assert h.search(q, 5, "bm25", False)[1][0].video_id == want
+
+
+def test_page_script_served():
+    """화면이 부르는 스크립트를 서버가 내준다."""
+    assert 'src="index.js"' in client.get("/").text
+    assert "javascript" in client.get("/index.js").headers["content-type"]

@@ -1,10 +1,10 @@
-// 가벼운 음성 인식 구성도. 고친 뒤: node <diagram-atlas>/scripts/build.mjs STT-최적화-구성도_원본 -o STT-최적화-구성도.html
+// 가벼운 음성 인식 구성도. 고친 뒤 레포 폴더에서: node build.ts <diagram-atlas 폴더>
 atlas({
   title: 'STT 최적화 구성도',
   kicker: 'stt-lite / 버튼 → 마이크 → 인식기 2개 → 결과',
-  note: '2026-12-23 stt-lite/index.html, listen.js 기준. 숫자는 맥(M5) · Chrome 152 · 합성 목소리로 잰 값이고, 사람 목소리로는 아직 재지 않았다. 표 전체는 stt-lite/README.md 에 있다.',
+  note: '2026-12-24 stt-lite/index.ts, listen.ts 기준. 숫자는 12-23에 맥(M5) · Chrome 152 · 합성 목소리로 잰 값이고, 사람 목소리로는 아직 재지 않았다. 표 전체는 stt-lite/README.md 에 있다.',
   searchHint: '개념 검색 — 예: 잡음, 1.5초, 아이폰   ( / 키로 바로 입력 )',
-  files: { 'listen.js': { id: 'start', path: 'stt-lite/listen.js' }, 'index.html': { id: 'answer', path: 'stt-lite/index.html' } },
+  files: { 'listen.ts': { id: 'start', path: 'stt-lite/listen.ts' }, 'index.ts': { id: 'answer', path: 'stt-lite/index.ts' }, 'index.html': { id: 'status-line', path: 'stt-lite/index.html' } },
 });
 
 tree(`

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작은 검색 엔진 테스트</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; color: #1a1a1a; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 1.6em; }
+  button { font: inherit; padding: 10px 18px; border-radius: 6px; border: 1px solid #0b57d0; background: #fff; color: #0b57d0; cursor: pointer; }
+  button[type=submit] { background: #0b57d0; color: #fff; }
+  :focus-visible { outline: 3px solid #b06000; outline-offset: 2px; }
+  input { font: inherit; padding: 10px; flex: 1 1 260px; box-sizing: border-box; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .muted { color: #555; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>작은 검색 엔진 테스트</h1>
+<p>가짜 영상 60개에서 찾아요. 틀리게 써도 찾는지 해 보세요.</p>
+<form id="form" class="row">
+  <label for="q">찾을 말</label>
+  <input id="q" type="search" autocomplete="off" maxlength="200">
+  <button type="submit">찾기</button>
+  <button id="mic" type="button">말하기</button>
+</form>
+<h2>눌러서 해 보기</h2>
+<div id="samples" class="row"></div>
+<h2>결과</h2>
+<p id="status" role="status">찾을 말을 넣어 주세요.</p>
+<ol id="results"></ol>
+<p id="how" class="muted"></p>
+</main>
+<script type="module" src="index.js"></script>
+</body>
+</html>
